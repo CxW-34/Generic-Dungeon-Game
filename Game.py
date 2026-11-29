@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Game Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 27/11/2026
+# Last updated - 29/11/2026
 
 # Imports
 from datetime import datetime
@@ -16,13 +16,13 @@ from Player import Player
 class Game(): #Main Game class. Initialising a Game object runs the game
   def __init__(self):
     # constants
-    SCALE = 5
+    SCALE = 1
     self.HEIGHT = 144*SCALE
     self.WIDTH = int(self.HEIGHT/9*16)
     self.TIMECONSTANT = 2.75
     self.gameState = 'play'
 
-    self.expectedLength = 15 # int(input('How long will the game be? (minutes): '))
+    self.expectedLength = 5 # int(input('How long will the game be? (minutes): '))
 
     # Initialise everything
     self.seed = hash(str(datetime.now())[:10]) # yyyy-mm-dd hh:mm:ss.ssssss
@@ -34,6 +34,9 @@ class Game(): #Main Game class. Initialising a Game object runs the game
     self.cRoom = [0, 0]
     for room in self.map:
       self.map[room].buildRoom()
+    self.addChest('Map')
+    self.addChest('Compass')
+    self.addChest(numToAdd=int(len(self.map)/3))
 
     self.player = Player()
 
@@ -47,6 +50,20 @@ class Game(): #Main Game class. Initialising a Game object runs the game
     px.init(width=self.WIDTH, height=self.HEIGHT, title='Generic Dungeon Game', fps=144)
     px.load('Assets.pyxres')
     px.run(self.update, self.draw)
+
+  def getBounds(self) -> tuple[int, int, int, int]: #Gets the bounds of the map in integer room locations
+    rightMost = 0
+    leftMost = 0
+    upMost = 0
+    bottomMost = 0
+    for room in self.map:
+      loc = self.map[room].location
+      rightMost = max(rightMost, loc[0])
+      leftMost = min(leftMost, loc[0])
+      upMost = max(upMost, loc[1])
+      bottomMost = min(bottomMost, loc[1])
+
+    return leftMost, rightMost, upMost, bottomMost
 
   def makeRoom(self, loc, roomType='Normal') -> None: #Makes a room and checks if more rooms are due to be added
     self.map[str(loc)] = Room(location=loc, totalRooms=self.totalRooms, map=self.map, toAdd=self.toAdd, roomType=roomType)
@@ -78,7 +95,6 @@ class Game(): #Main Game class. Initialising a Game object runs the game
       self.makeRoom(self.toAdd[0])
       self.toAdd = self.toAdd[1:]
 
-
   def devTools(self) -> None: #To test room generation and drawings and stuff
     if False: #False for devTools, True for normal
       return
@@ -97,7 +113,43 @@ class Game(): #Main Game class. Initialising a Game object runs the game
         if str([self.cRoom[0] + 1, self.cRoom[1]]) in self.map:
           self.cRoom = [self.cRoom[0] + 1, self.cRoom[1]]
 
+  def addChest(self, chestType='Key', numToAdd=1, n=0) -> None: #Adds a chest to a random room
+    rooms = []
+    dists = []
+    for room in self.map: #Find all rooms in the map and get their distance from the node room
+      if not room in [[0, 0], [0, 1]]:
+        dist = length(self.map[room].location)
+        rooms.append([dist, self.map[room].location])
+        dists.append(dist)
 
+    dists.sort()
+
+    match chestType:
+      case 'Map':
+        percentile = 1/3
+        rng.seed = hash(str(self.seed + chestType + str(n)))
+      case 'Compass':
+        percentile = 1/2
+        rng.seed = hash(str(self.seed + chestType + str(n)))
+      case _:
+        rng.seed = hash(self.seed + str(n))
+        percentile = rng.random()
+
+    possibleRooms = [] #Picks out one of the 33% length rooms
+    for room in rooms:
+      if room[0] == dists[int(len(dists)*percentile)]:
+        possibleRooms.append(room[1])
+    room = possibleRooms[rng.randrange(0, len(possibleRooms))]
+    
+    if self.map[str(room)].chest[0] == 'None': #Tries to add a chest to the room
+      self.map[str(room)].addChest(chestType)
+      numToAdd -= 1
+    if numToAdd > 0:
+      self.addChest(chestType, numToAdd, n+1)
+    
+
+
+  #All of perlin noise functions
   def generateVectorMap(self, scale) -> list[list[float]]: #Generates the vectorMap
     leftMost, rightMost, upMost, bottomMost = self.getBounds()
     width = (rightMost - leftMost)*2
@@ -161,7 +213,7 @@ class Game(): #Main Game class. Initialising a Game object runs the game
           corners = self.getCorners(vectorMap, mapLoc, scale, x, y)
           self.map[str(room)].tileVars[x][y] += self.interPolate(corners, (mapLoc[0] + x/9)%scale, (mapLoc[1] + y/9)%scale)*strength
 
-  def makeTemperament(self) -> None:
+  def makeTemperament(self) -> None: #Converts from numerical heat to a Cold/Warm/Hot
     for room in self.map:
       for x in range(9):
         for y in range(9):
@@ -173,20 +225,7 @@ class Game(): #Main Game class. Initialising a Game object runs the game
             self.map[room].tileVars[x][y] = 'Warm'
 
 
-  def getBounds(self) -> tuple[int, int, int, int]: #Gets the bounds of the map in integer room locations
-    rightMost = 0
-    leftMost = 0
-    upMost = 0
-    bottomMost = 0
-    for room in self.map:
-      loc = self.map[room].location
-      rightMost = max(rightMost, loc[0])
-      leftMost = min(leftMost, loc[0])
-      upMost = max(upMost, loc[1])
-      bottomMost = min(bottomMost, loc[1])
-
-    return leftMost, rightMost, upMost, bottomMost
-
+  #Draw stuff
   def drawMapRoom(self, scale, centre, room) -> None: #Draws a room on the map
     room = self.map[room]
     
@@ -194,14 +233,21 @@ class Game(): #Main Game class. Initialising a Game object runs the game
     locX = room.location[0]*scale + centre[0] - (scale*0.4)
     locY = self.HEIGHT - (room.location[1]*scale + centre[1] + (scale*0.4))
 
-    colour = px.COLOR_GRAY
+    if (not room.roomFound) and (not self.player.hasMap):
+      return #Do not show room
+    colour = px.COLOR_GRAY #Not found but in map
 
     if room.roomType == 'Node':
-      colour = px.COLOR_DARK_BLUE
+      colour = px.COLOR_DARK_BLUE #Node room
     elif room.roomType == 'Boss':
-      colour = px.COLOR_RED
-    elif room.roomFound == True:
-      colour = px.COLOR_GREEN
+      colour = px.COLOR_RED #Boss room
+    elif room.roomFound:
+      colour = px.COLOR_GREEN #Found the room
+    
+    if self.player.hasCompass and colour == px.COLOR_GREEN:
+      if not room.chest[0] in ['None', 'Open']:
+        colour = px.COLOR_ORANGE #Replaces all rooms with a chest to be found with orange
+
 
     px.rect(locX, locY, scale*0.8, scale*0.8, colour) #Make the box
     
@@ -251,7 +297,32 @@ class Game(): #Main Game class. Initialising a Game object runs the game
         shift[axis] += (self.player.location[axis] - 24)*self.HEIGHT/48
     return shift
 
-  def drawGame(self) -> None:
+  def drawHearts(self) -> None: #Draws the hearts in the top left
+    px.rect(0, 0, self.WIDTH*7/16, self.HEIGHT*2/9, px.COLOR_BLACK)
+    for i in range(8):
+      img = 1
+      if self.player.health > i:
+        img = 0
+      x = i%4
+      y = i//4
+      scale = self.HEIGHT/9/16
+      locX = x*self.HEIGHT/9 + (scale/2 - 0.5)*16
+      locY = y*self.HEIGHT/9 + (scale/2 - 0.5)*16
+      px.blt(locX, locY, img, 0, 80, 16, 16, scale=scale)
+
+  def drawKeys(self) -> None: #Draws the keys up to a maximum of 48 keys before graphics bugs start
+    scale = self.HEIGHT/9/16
+    for i in range(int(len(self.map)/3)):
+      if self.player.keys > i:
+        img = 0
+        x = i%12
+        y = i//12
+        scale = self.HEIGHT/9/16
+        locX = 4*self.HEIGHT/9 + x*4*scale + (scale/2 - 0.5)*3
+        locY = y*7*scale + (scale/2 - 0.5)*6
+        px.blt(int(locX), int(locY) + 2*int(scale), img, 32, 64, 3, 6, scale=scale)
+
+  def drawGame(self) -> None: #Draws the game when player is in game
     for layer in range(1, 5):
       shift = self.getShift()
 
@@ -275,23 +346,34 @@ class Game(): #Main Game class. Initialising a Game object runs the game
       self.player.draw(self.HEIGHT, shift, layer)
 
     self.drawMap()
-    px.rect(0, 0, self.WIDTH*7/16, self.HEIGHT*2/9, px.COLOR_BLACK)
+    self.drawHearts()
+    self.drawKeys()
 
 
   def update(self) -> None:
     if self.gameState == 'play':
       self.devTools()
-      self.map[str(self.cRoom)].update()
 
+      if self.map[str(self.cRoom)].roomType == 'Node':
+        roomAbove = self.map[str([self.cRoom[0], self.cRoom[1] + 1])]
+      else:
+        roomAbove = None
+      self.map[str(self.cRoom)].update(self.player, roomAbove, int(len(self.map)/3))
       self.player.update(self.map[str(self.cRoom)])
 
+      newRoom = False
       for axis in range(2):
         if self.player.location[axis] > 144:
           self.cRoom[axis] += 1
           self.player.location[axis] -= 144
+          newRoom = True
         elif self.player.location[axis] < 0:
           self.cRoom[axis] -= 1
           self.player.location[axis] += 144
+          newRoom = True
+
+      if newRoom:
+        self.map[str(self.cRoom)].enter()
 
       if self.player.health == 0:
         self.gameState = 'dead'
@@ -303,5 +385,3 @@ class Game(): #Main Game class. Initialising a Game object runs the game
       self.drawGame()#Main map room placed afterwards so if shift defaults to 0 the map is not shifted
     elif self.gameState == 'dead':
       px.text(self.WIDTH/2, self.HEIGHT/2, 'YOU DIED', px.COLOR_RED)
-
-

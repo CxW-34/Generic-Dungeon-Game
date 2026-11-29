@@ -1,10 +1,9 @@
 # Generic Dungeon Game - Player Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 27/11/2026
+# Last updated - 29/11/2026
 
 # Imports
-from math import e, log
 import pyxel as px
 from sharedFunctions import posNeg
 
@@ -17,6 +16,10 @@ class Player:
     self.damageCooldown = 0
     self.radius = 0.5
     self.lastDoor = [72.0, 72.0]
+
+    self.hasMap = False
+    self.hasCompass = False
+    self.keys = 0
     
     self.isDash = False
     self.dashTimer = 32
@@ -29,7 +32,7 @@ class Player:
     self.shield = False
 
   def takeDamage(self, damage, ignoreCooldown=False) -> None: #Fpr taking damage (to be used by enemy class)
-    if not (self.damageCooldown and ignoreCooldown):
+    if ignoreCooldown or not self.damageCooldown:
       self.health = max(0, self.health - damage)
       self.damageCooldown = 32
 
@@ -37,6 +40,7 @@ class Player:
     self.health = min(8, self.health + 5)
 
 
+  #Movement
   def doDash(self) -> None: #Handles dash
     if self.isDash:
       self.isDash = False
@@ -132,6 +136,7 @@ class Player:
       self.location[axis] += self.velocity[axis]
 
 
+  #Inputs and stuff
   def doAttack(self) -> None: #Attacks if attacking
     if px.btnp(px.KEY_X) and not self.shield:
       if self.attackFrame == -18:

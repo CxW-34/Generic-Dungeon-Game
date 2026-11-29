@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Room Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 26/11/2026
+# Last updated - 29/11/2026
 
 # Imports
 import random as rng
@@ -15,9 +15,14 @@ class Room(): #Room class
     self.location = location
     self.hash = hash(str(location) + str(datetime.now())[:10])
     
+    self.chest = ['None', -1, -1]
     self.makeConnections(location, totalRooms, map, toAdd, roomType)
     self.roomType = roomType
     self.roomFound = False
+
+    self.enemies = []
+    self.currEnemies = self.enemies
+    self.traps = []
 
   def choiceConnection(self, totalRooms, roomsAdded, direction='') -> str: #Chooses what type of connection to put
     rng.seed = hash(self.hash + direction + 'Change')
@@ -85,6 +90,7 @@ class Room(): #Room class
       self.West = 'None'
 
 
+  #Building stuff within a room
   def roomSides(self) -> None: #Fixes the sides of the room
     for i in range(1, 8): #Make walls
       self.tiles[0][i] = 'Wall Left'
@@ -169,12 +175,61 @@ class Room(): #Room class
     self.extras('Pillar')
     self.tileVars = [[0 for i in range(9)] for j in range(9)]
 
+  def addChest(self, contents) -> None: #Adds a chest to a random location in the room
+    rng.seed = hash(self.hash + 'chest' + 'x')
+    x = rng.randrange(2, 8)
+    rng.seed = hash(self.hash + 'chest' + 'y')
+    y = rng.randrange(2, 8)
+    if contents in ['Map', 'Compass']:
+      self.tiles[x][y] = 'Chest'
+      self.chest = [contents, x, y]
+      return
+    self.chest = [contents, x, y]
+
+
+
+  def enter(self) -> None: #On entering the room
+    self.roomFound = True
+    self.currEnemies = self.enemies
+
+  def checkOpenChest(self, player) -> None: #Opens a chest if the player tries to
+    if self.tiles[self.chest[1]][self.chest[2]] == 'Chest' and not px.btn(px.KEY_SPACE) and px.btnp(px.KEY_Z):
+      locP = [int(player.location[0]/16), int(player.location[1]/16)]
+      locC = self.chest[1:]
+      if locP == locC:
+        openChest = True
+      elif locP[0] == locC[0] - 1 and locP[1] == locC[1] and player.face == 'East':
+        openChest = True
+      elif locP[0] == locC[0] + 1 and locP[1] == locC[1] and player.face == 'West':
+        openChest = True
+      elif locP[1] == locC[1] - 1 and locP[0] == locC[0] and player.face == 'North':
+        openChest = True
+      elif locP[1] == locC[1] + 1 and locP[0] == locC[0] and player.face == 'South':
+        openChest = True
+      else:
+        openChest = False
+
+      if openChest:
+        self.tiles[locC[0]][locC[1]] = 'Open Chest'
+        if self.chest[0] == 'Map':
+          player.hasMap = True
+        elif self.chest[0] == 'Compass':
+          player.hasCompass = True
+        else:
+          player.keys += 1
+        self.chest[0] = 'Open'
+
+  def checkOpenDoor(self, player, roomAbove, maxKeys) -> None: #Opens the boss door if the player has the keys needed
+      locP = [int(player.location[0]/16), int(player.location[1]/16)]
+      if locP == [4, 7] and player.face == 'North' and player.keys == maxKeys and px.btnp(px.KEY_Z) and not px.btn(px.KEY_SPACE):
+        self.tiles[4][8] = 'Arch'
+        roomAbove.tiles[4][0] = 'Arch'
+        player.keys = 0
+
 
   def drawTile(self, x, y, HEIGHT, layer, shift) -> None: #Draws a tile
-    #      Initial shift|Location shift|Shift for room slide|Shift to fix pos
-    # locX = HEIGHT*7/9 + x*HEIGHT/9 + HEIGHT/18 - HEIGHT/9/8 + 2 - shift[0]
-    # locY = HEIGHT     - y*HEIGHT/9 - HEIGHT/18 - HEIGHT/9/8 + 2 + shift[1]
     scale = HEIGHT/9/16 #Width of a pixel
+    #      Initial shift|Location shift|Shift for room slide|Shift to fix pos
     locX = HEIGHT*7/9 + x*HEIGHT/9 - shift[0] + (scale/2 - 0.5)*16
     locY = HEIGHT     - y*HEIGHT/9 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/9
     match self.tileVars[x][y]:
@@ -187,14 +242,14 @@ class Room(): #Room class
       case _:
         img = 1
         print('Warning: tile version not found')
-    w = 16 #16x16 tiles
-    h = 16 #16x16 tile
+    w = 16
+    h = 16
 
     # Funny debug white dot - top left corner of tile
     # px.rect(HEIGHT*7/9 + x*HEIGHT/9 - shift[0], HEIGHT - y*HEIGHT/9 + shift[1], 1, 1, px.COLOR_WHITE)
 
     match layer:
-      case 1: #Room
+      case 1: #Most of room
         match self.tiles[x][y]:
           case 'Tile':
             px.blt(locX, locY, img, 16, 0, w, h, scale=scale)
@@ -202,6 +257,10 @@ class Room(): #Room class
             px.blt(locX, locY, img, 0, 0, w, h, scale=scale)
           case 'Pillar':
             px.blt(locX, locY, img, 32, 16, w, h, scale=scale)
+          case 'Chest':
+            px.blt(locX, locY, img, 16, 80, w, h, scale=scale)
+          case 'Open Chest':
+            px.blt(locX, locY, img, 32, 80, w, h, scale=scale)
           
           case 'Corner Inner':
             if x == y == 0:
@@ -253,8 +312,21 @@ class Room(): #Room class
             elif x == 8:
               px.blt(locX, locY, img, u, v, w, h, px.COLOR_NAVY, scale=scale, rotate=90)
 
-  def update(self) -> None:
-    pass
+  def update(self, player, roomAbove, maxKeys) -> None:
+
+    if self.enemies == []:
+      if self.chest[0] != 'None' and not self.tiles[self.chest[1]][self.chest[2]] in ['Chest', 'Open Chest']:
+        self.tiles[self.chest[1]][self.chest[2]] = 'Chest'
+
+    self.checkOpenChest(player)
+
+    if self.roomType == 'Node':
+      self.checkOpenDoor(player, roomAbove, maxKeys)
+
+    for trap in self.traps:
+      trap.update()
+    for enemy in self.enemies:
+      enemy.update()
 
   def draw(self, HEIGHT, shift, layer) -> None:
     for x in range(9):
