@@ -22,7 +22,7 @@ class Game(): #Main Game class. Initialising a Game object runs the game
     self.TIMECONSTANT = 2.75
     self.gameState = 'play'
 
-    self.expectedLength = 5 # int(input('How long will the game be? (minutes): '))
+    self.expectedLength = 15 # int(input('How long will the game be? (minutes): '))
 
     # Initialise everything
     self.seed = hash(str(datetime.now())[:10]) # yyyy-mm-dd hh:mm:ss.ssssss
