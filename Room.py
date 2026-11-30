@@ -9,6 +9,7 @@ from math import e
 from datetime import datetime
 import pyxel as px
 from sharedFunctions import hash
+from Trap import Trap
 
 class Room(): #Room class
   def __init__(self, location, totalRooms, map, toAdd, roomType='Normal'):
@@ -186,6 +187,18 @@ class Room(): #Room class
       return
     self.chest = [contents, x, y]
 
+  def addTrap(self) -> None: #Adds a singular trap to the traps list
+    startLoc = []
+    endLoc = []
+    heat = 'Warm'
+    link = None
+    self.traps.append(Trap(startLoc, endLoc, heat, link))
+
+  def addTraps(self) -> None: #Adds traps to the room
+    rng.seed = hash(self.seed + 'Trap')
+    trapsToAdd = rng.binomialvariate(1, 0.2)
+    for i in range(trapsToAdd):
+      self.addTrap()
 
 
   def enter(self) -> None: #On entering the room
