@@ -1,4 +1,4 @@
-# Generic Dungeon Game - Game Class
+# Generic Dungeon Game - Trap Class
 # Created - 30/11/2026
 # Owner - Xia34_
 # Last updated - 30/11/2026
