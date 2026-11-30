@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Game Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 29/11/2026
+# Last updated - 30/11/2026
 
 # Imports
 from datetime import datetime
@@ -287,6 +287,10 @@ class Game(): #Main Game class. Initialising a Game object runs the game
     
     for room in self.map:
       self.drawMapRoom(scale, centre, room)
+
+    if self.player.hasCompass:
+      scale = self.HEIGHT/9/16
+      px.blt(self.HEIGHT*6/9 + (scale/2 - 0.5)*16, self.HEIGHT*8/9 + (scale/2 - 0.5)*16, 0, 0, 96, 16, 16, px.COLOR_BLACK, scale=scale)
 
   def getShift(self) -> list[float]: #Gets the room shift
     shift = [0.0, 0.0]
