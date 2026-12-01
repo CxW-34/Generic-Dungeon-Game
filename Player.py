@@ -1,11 +1,11 @@
 # Generic Dungeon Game - Player Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 29/11/2026
+# Last updated - 01/12/2026
 
 # Imports
 import pyxel as px
-from sharedFunctions import posNeg
+from sharedFunctions import posNeg, length
 
 class Player:
   def __init__(self):
@@ -31,13 +31,16 @@ class Player:
     self.attackFrame = -1
     self.shield = False
 
-  def takeDamage(self, damage, ignoreCooldown=False) -> None: #Fpr taking damage (to be used by enemy class)
+  def takeDamage(self, damage=1, direction='None', ignoreCooldown=False) -> None: #Fpr taking damage (to be used by enemy class)
     if ignoreCooldown or not self.damageCooldown:
       self.health = max(0, self.health - damage)
-      self.damageCooldown = 32
+      self.damageCooldown = 64
+    if direction != 'None':
+      for i in range(2):
+        self.velocity[i] += direction[i]/50
 
-  def heal(self) -> None: #For healing the player
-    self.health = min(8, self.health + 5)
+  def heal(self, hp=5) -> None: #For healing the player
+    self.health = min(8, self.health + hp)
 
 
   #Movement
@@ -228,14 +231,23 @@ class Player:
     if self.tileOn(room)[0] == 'Hole' and not self.isDash:
       self.location = self.lastDoor
       self.velocity = [0.0, 0.0]
-      self.takeDamage(1, True)
+      self.takeDamage(1, ignoreCooldown=True)
+
+  #Reactionary
+  def checkTraps(self, room) -> None: #Checks the traps to do damage to the player
+    for trap in room.traps:
+      if length([trap.pos[i] + 0.5 for i in range(2)], [self.location[i]/16 for i in range(2)]) < self.radius*1.5:
+        self.takeDamage(1, trap.currDirection)
 
 
   def update(self, gameMap) -> None:
     self.doInputs(gameMap)
 
     self.doCollision(gameMap)
+
+    self.checkTraps(gameMap)
     
+    #Timers and cooldowns
     if self.isDash:
       self.dashTimer  -= 1
     else:
@@ -248,6 +260,7 @@ class Player:
 
     self.damageCooldown = max(0, self.damageCooldown - 1)
 
+    #Changes what last door was when crossing rooms
     if self.location[0]%144 != self.location[0] or self.location[1]%144 != self.location[1]:
       self.lastDoor = [self.location[0]%144, self.location[1]%144]
 

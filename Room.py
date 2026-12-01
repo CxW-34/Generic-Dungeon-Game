@@ -8,10 +8,10 @@ import random as rng
 from math import e
 from datetime import datetime
 import pyxel as px
-from sharedFunctions import hash, length
+from sharedFunctions import *
 from Trap import Trap
 
-class Room(): #Room class
+class Room: #Room class
   def __init__(self, location, totalRooms, map, toAdd, roomType='Normal'):
     self.location = location
     self.hash = hash(str(location) + str(datetime.now())[:10])
@@ -165,13 +165,14 @@ class Room(): #Room class
         self.tiles[x][y] = tileType
         holesToAdd -= 1
 
-  def buildRoom(self) -> None: #Builds the room
+  def buildRoom(self) -> None: #Builds the room. Needs to be run before perlin noise
     self.tiles = [['Tile' for i in range(9)] for j in range(9)]
     self.roomSides()
     self.extras('Hole')
     self.extras('Pillar')
     self.tileVars = [[0 for i in range(9)] for j in range(9)]
-    
+
+  def populateRoom(self) -> None: #Populates the room with enemies and stuff. Needs to be run after perlin noise
     self.traps = self.addTraps()
     self.enemies = []
     self.currEnemies = self.enemies
@@ -189,14 +190,18 @@ class Room(): #Room class
     hit = False
     endLoc = startLoc
     while not hit:
-      if self.tiles[d[0]][d[1]] != 'Tile':
+      if endLoc[0] >= 8 or endLoc[0] <= 0 or endLoc[1] >= 8 or endLoc[1] <= 0:
+        return [length(startLoc, endLoc), d]
+      if self.tiles[endLoc[0] + d[0]][endLoc[1] + d[1]] == 'Tile':
         endLoc = [endLoc[i] + d[i] for i in range(2)]
       else:
         hit = True
-        if length(startLoc, endLoc) > maxD:
-          maxD = int(length(startLoc, endLoc))
 
-    return [maxD, d]
+    return [length(startLoc, endLoc), d]
+
+  def getLink(self, startLoc, endLoc) -> list[int]: #If the trap links to a tile it gives a tile
+    shift = rng.randrange(int(length(startLoc, endLoc)))
+    return [int(startLoc[i] + posNeg(endLoc[i] - startLoc[i])*shift) for i in range(2)]
 
   def addTrap(self, i) -> Trap: #Adds a singular trap to the traps list
     attempt = 0
@@ -211,32 +216,42 @@ class Room(): #Room class
         y = rng.randrange(1, 8)
         if self.tiles[x][y] == 'Tile':
           startLoc = [x, y]
+          found = True
         else:
           i += 1
 
-        maxD = 0 #Find the best direction
-        direction = [0, 1]
-        for d in [[0, 1], [1, 0], [0, -1], [-1, 0]]:
-          endLocStuff = self.findEndLoc(startLoc, d)
-          if endLocStuff[0] > maxD:
-            maxD = endLocStuff[0]
-            direction = endLocStuff[1]
+      maxD = 0 #Find the best direction
+      direction = [0, 1]
+      for d in [[0, 1], [1, 0], [0, -1], [-1, 0]]:
+        endLocStuff = self.findEndLoc([x, y], d)
+        if endLocStuff[0] > maxD:
+          maxD = endLocStuff[0]
+          direction = endLocStuff[1]
 
-        if maxD > 2: #Is the path good enough?
-          success = True
-        attempt += 1
-        if attempt >= 5:
-          return 'Fail'
+      if maxD > 3: #Is the path good enough?
+        success = True
+      attempt += 1
+      if attempt >= 10: #Saves time on bad rooms
+        return 'Fail'
       
-    endLoc = self.findEndLoc(startLoc, direction)
+    toAdd = self.findEndLoc(startLoc, direction)
+    endLoc = [int(startLoc[i] + toAdd[0]*toAdd[1][i]) for i in range(2)]
     heat = self.tileVars[startLoc[0]][startLoc[1]]
-    link = None
-    return Trap(startLoc, endLoc, heat, link)
+    rng.seed = hash(self.hash + str(attempt) + str(direction) + 'link')
+    isLink = rng.binomialvariate(1, 0.3)
+    if isLink:
+      link = self.getLink(startLoc, endLoc)
+      linkHeat = self.tileVars[link[0]][link[1]]
+      return Trap(startLoc, endLoc, heat, link, linkHeat)
+    else:
+      return Trap(startLoc, endLoc, heat, None)
     
   def addTraps(self) -> list[Trap]: #Adds traps to the room
+    if self.roomType == 'Node': #Node room is safe
+      return []
     traps = []
     rng.seed = hash(self.hash + 'Trap')
-    trapsToAdd = rng.binomialvariate(2, 0.2)
+    trapsToAdd = rng.binomialvariate(4, 0.5)
     for i in range(trapsToAdd):
       trap = self.addTrap(i)
       if trap != 'Fail':
@@ -369,6 +384,9 @@ class Room(): #Room class
               px.blt(locX, locY, img, u, v, w, h, px.COLOR_NAVY, scale=scale, rotate=90)
 
   def update(self, player, roomAbove, maxKeys) -> None:
+    if self.location == [0, 2]:
+      pass
+
 
     if self.enemies == []:
       if self.chest[0] != 'None' and not self.tiles[self.chest[1]][self.chest[2]] in ['Chest', 'Open Chest']:
@@ -380,7 +398,7 @@ class Room(): #Room class
       self.checkOpenDoor(player, roomAbove, maxKeys)
 
     for trap in self.traps:
-      trap.update()
+      trap.update(player)
     for enemy in self.enemies:
       enemy.update()
 
@@ -388,3 +406,6 @@ class Room(): #Room class
     for x in range(9):
       for y in range(9):
         self.drawTile(x, y, HEIGHT, layer, shift)
+
+    for trap in self.traps:
+      trap.draw(HEIGHT, layer, shift)

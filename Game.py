@@ -11,12 +11,10 @@ import random as rng
 from sharedFunctions import hash, posNeg, length
 from Room import Room
 from Player import Player
-from time import time
 
 #Classes
 class Game(): #Main Game class. Initialising a Game object runs the game
   def __init__(self):
-    start = time()
     # constants
     SCALE = 1
     self.HEIGHT = 144*SCALE
@@ -36,11 +34,6 @@ class Game(): #Main Game class. Initialising a Game object runs the game
     self.cRoom = [0, 0]
     for room in self.map:
       self.map[room].buildRoom()
-    self.addChest('Map')
-    self.addChest('Compass')
-    self.addChest(numToAdd=int(len(self.map)/3))
-
-    self.player = Player()
 
     self.perlinNoise(5, 0.025)
     self.perlinNoise(4, 0.05)
@@ -49,7 +42,15 @@ class Game(): #Main Game class. Initialising a Game object runs the game
     self.perlinNoise(1, 0.8)
     self.makeTemperament()
 
-    print(time() - start)
+    for room in self.map:
+      self.map[room].populateRoom()
+    
+    self.addChest('Map')
+    self.addChest('Compass')
+    self.addChest(numToAdd=int(len(self.map)/3))
+
+    self.player = Player()
+
     px.init(width=self.WIDTH, height=self.HEIGHT, title='Generic Dungeon Game', fps=144)
     px.load('Assets.pyxres')
     px.run(self.update, self.draw)
@@ -102,19 +103,25 @@ class Game(): #Main Game class. Initialising a Game object runs the game
     if False: #False for devTools, True for normal
       return
 
-    if px.btn(px.KEY_SPACE):
-      if px.btnp(px.KEY_UP):
-        if str([self.cRoom[0], self.cRoom[1] + 1]) in self.map:
-          self.cRoom = [self.cRoom[0], self.cRoom[1] + 1]
-      if px.btnp(px.KEY_DOWN):
-        if str([self.cRoom[0], self.cRoom[1] - 1]) in self.map:
-          self.cRoom = [self.cRoom[0], self.cRoom[1] - 1]
-      if px.btnp(px.KEY_LEFT):
-        if str([self.cRoom[0] - 1, self.cRoom[1]]) in self.map:
-          self.cRoom = [self.cRoom[0] - 1, self.cRoom[1]]
-      if px.btnp(px.KEY_RIGHT):
-        if str([self.cRoom[0] + 1, self.cRoom[1]]) in self.map:
-          self.cRoom = [self.cRoom[0] + 1, self.cRoom[1]]
+    if not px.btn(px.KEY_SPACE):
+      return
+    
+    if px.btnp(px.KEY_UP):
+      if str([self.cRoom[0], self.cRoom[1] + 1]) in self.map:
+        self.cRoom = [self.cRoom[0], self.cRoom[1] + 1]
+    if px.btnp(px.KEY_DOWN):
+      if str([self.cRoom[0], self.cRoom[1] - 1]) in self.map:
+        self.cRoom = [self.cRoom[0], self.cRoom[1] - 1]
+    if px.btnp(px.KEY_LEFT):
+      if str([self.cRoom[0] - 1, self.cRoom[1]]) in self.map:
+        self.cRoom = [self.cRoom[0] - 1, self.cRoom[1]]
+    if px.btnp(px.KEY_RIGHT):
+      if str([self.cRoom[0] + 1, self.cRoom[1]]) in self.map:
+        self.cRoom = [self.cRoom[0] + 1, self.cRoom[1]]
+
+    if px.btnp(px.KEY_H):
+      self.player.heal()
+    
 
   def addChest(self, chestType='Key', numToAdd=1, n=0) -> None: #Adds a chest to a random room
     rooms = []
@@ -330,8 +337,12 @@ class Game(): #Main Game class. Initialising a Game object runs the game
         px.blt(int(locX), int(locY) + 2*int(scale), img, 32, 64, 3, 6, scale=scale)
 
   def drawGame(self) -> None: #Draws the game when player is in game
+    # Layer 1 is Room
+    # Layer 2 is Player, traps
+    # Layer 3 is Pillar
+    # Layer 4 is Doors
+    shift = self.getShift()
     for layer in range(1, 5):
-      shift = self.getShift()
 
       if shift[0]:
         try:
@@ -366,6 +377,18 @@ class Game(): #Main Game class. Initialising a Game object runs the game
       else:
         roomAbove = None
       self.map[str(self.cRoom)].update(self.player, roomAbove, int(len(self.map)/3))
+      shift = self.getShift()
+      try:
+        if shift[0] != 0.0:
+          self.map[str([self.cRoom[0] + posNeg(shift[0]), self.cRoom[1]])].update(self.player, roomAbove, int(len(self.map)/3))
+        if shift[1] != 0.0:
+          self.map[str([self.cRoom[0], self.cRoom[1] + posNeg(shift[1])])].update(self.player, roomAbove, int(len(self.map)/3))
+        if shift[0] != 0.0 != shift[1]:
+          self.map[str([self.cRoom[0] + posNeg(shift[1]), self.cRoom[1] + posNeg(shift[1])])].update(self.player, roomAbove, int(len(self.map)/3))
+      except:
+        pass
+
+      
       self.player.update(self.map[str(self.cRoom)])
 
       newRoom = False
