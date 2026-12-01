@@ -103,23 +103,23 @@ class Game(): #Main Game class. Initialising a Game object runs the game
     if False: #False for devTools, True for normal
       return
 
-    if not px.btn(px.KEY_SPACE):
+    if not (px.btn(px.KEY_SPACE) or px.btn(px.GAMEPAD1_BUTTON_START)):
       return
     
-    if px.btnp(px.KEY_UP):
+    if px.btnp(px.KEY_UP) or px.btnp(px.GAMEPAD1_BUTTON_DPAD_UP):
       if str([self.cRoom[0], self.cRoom[1] + 1]) in self.map:
         self.cRoom = [self.cRoom[0], self.cRoom[1] + 1]
-    if px.btnp(px.KEY_DOWN):
+    if px.btnp(px.KEY_DOWN) or px.btnp(px.GAMEPAD1_BUTTON_DPAD_DOWN):
       if str([self.cRoom[0], self.cRoom[1] - 1]) in self.map:
         self.cRoom = [self.cRoom[0], self.cRoom[1] - 1]
-    if px.btnp(px.KEY_LEFT):
+    if px.btnp(px.KEY_LEFT) or px.btnp(px.GAMEPAD1_BUTTON_DPAD_LEFT):
       if str([self.cRoom[0] - 1, self.cRoom[1]]) in self.map:
         self.cRoom = [self.cRoom[0] - 1, self.cRoom[1]]
-    if px.btnp(px.KEY_RIGHT):
+    if px.btnp(px.KEY_RIGHT) or px.btnp(px.GAMEPAD1_BUTTON_DPAD_RIGHT):
       if str([self.cRoom[0] + 1, self.cRoom[1]]) in self.map:
         self.cRoom = [self.cRoom[0] + 1, self.cRoom[1]]
 
-    if px.btnp(px.KEY_H):
+    if px.btnp(px.KEY_H) or px.btnp(px.GAMEPAD1_BUTTON_A):
       self.player.heal()
     
 

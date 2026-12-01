@@ -200,7 +200,7 @@ class Room: #Room class
     return [length(startLoc, endLoc), d]
 
   def getLink(self, startLoc, endLoc) -> list[int]: #If the trap links to a tile it gives a tile
-    shift = rng.randrange(int(length(startLoc, endLoc)))
+    shift = rng.randrange(1, int(length(startLoc, endLoc)))
     return [int(startLoc[i] + posNeg(endLoc[i] - startLoc[i])*shift) for i in range(2)]
 
   def addTrap(self, i) -> Trap: #Adds a singular trap to the traps list
@@ -264,7 +264,7 @@ class Room: #Room class
     self.currEnemies = self.enemies
 
   def checkOpenChest(self, player) -> None: #Opens a chest if the player tries to
-    if self.tiles[self.chest[1]][self.chest[2]] == 'Chest' and not px.btn(px.KEY_SPACE) and px.btnp(px.KEY_Z):
+    if self.tiles[self.chest[1]][self.chest[2]] == 'Chest' and not (px.btn(px.KEY_SPACE) or px.btn(px.GAMEPAD1_BUTTON_START)) and (px.btnp(px.KEY_Z) or px.btnp(px.GAMEPAD1_BUTTON_B)):
       locP = [int(player.location[0]/16), int(player.location[1]/16)]
       locC = self.chest[1:]
       if locP == locC:
@@ -292,7 +292,7 @@ class Room: #Room class
 
   def checkOpenDoor(self, player, roomAbove, maxKeys) -> None: #Opens the boss door if the player has the keys needed
       locP = [int(player.location[0]/16), int(player.location[1]/16)]
-      if locP == [4, 7] and player.face == 'North' and player.keys == maxKeys and px.btnp(px.KEY_Z) and not px.btn(px.KEY_SPACE):
+      if locP == [4, 7] and player.face == 'North' and player.keys == maxKeys and (px.btnp(px.KEY_Z) or px.btnp(px.GAMEPAD1_BUTTON_B)) and not (px.btn(px.KEY_SPACE) or px.btn(px.GAMEPAD1_BUTTON_START)):
         self.tiles[4][8] = 'Arch'
         roomAbove.tiles[4][0] = 'Arch'
         player.keys = 0

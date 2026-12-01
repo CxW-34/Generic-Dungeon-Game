@@ -52,13 +52,13 @@ class Player:
         self.isDash = True
     
         self.dashDirection = [0.0, 0.0]
-        if px.btn(px.KEY_UP):
+        if px.btn(px.KEY_UP) or px.btn(px.GAMEPAD1_BUTTON_DPAD_UP):
           self.dashDirection[1] += 0.06
-        if px.btn(px.KEY_DOWN):
+        if px.btn(px.KEY_DOWN) or px.btn(px.GAMEPAD1_BUTTON_DPAD_DOWN):
           self.dashDirection[1] -= 0.06
-        if px.btn(px.KEY_LEFT):
+        if px.btn(px.KEY_LEFT) or px.btn(px.GAMEPAD1_BUTTON_DPAD_LEFT):
           self.dashDirection[0] -= 0.06
-        if px.btn(px.KEY_RIGHT):
+        if px.btn(px.KEY_RIGHT) or px.btn(px.GAMEPAD1_BUTTON_DPAD_RIGHT):
           self.dashDirection[0] += 0.06
 
         if self.dashDirection[0] and self.dashDirection[1]:
@@ -70,13 +70,13 @@ class Player:
 
   def doWalk(self) -> list[float]: #Handles walking
     walk = [0.0, 0.0]
-    if px.btn(px.KEY_UP) and not px.btn(px.KEY_DOWN):
+    if (px.btn(px.KEY_UP) or px.btn(px.GAMEPAD1_BUTTON_DPAD_UP)) and not (px.btn(px.KEY_DOWN) or px.btn(px.GAMEPAD1_BUTTON_DPAD_DOWN)):
       walk[1] += 0.1
-    elif px.btn(px.KEY_DOWN) and not px.btn(px.KEY_UP):
+    elif (px.btn(px.KEY_DOWN) or px.btn(px.GAMEPAD1_BUTTON_DPAD_DOWN)) and not (px.btn(px.KEY_UP) or px.btn(px.GAMEPAD1_BUTTON_DPAD_UP)):
       walk[1] -= 0.1
-    if px.btn(px.KEY_RIGHT) and not px.btn(px.KEY_LEFT):
+    if (px.btn(px.KEY_RIGHT) or px.btn(px.GAMEPAD1_BUTTON_DPAD_RIGHT)) and not (px.btn(px.KEY_LEFT) or px.btn(px.GAMEPAD1_BUTTON_DPAD_LEFT)):
       walk[0] += 0.1
-    elif px.btn(px.KEY_LEFT) and not px.btn(px.KEY_RIGHT):
+    elif (px.btn(px.KEY_LEFT) or px.btn(px.GAMEPAD1_BUTTON_DPAD_LEFT)) and not (px.btn(px.KEY_RIGHT) or px.btn(px.GAMEPAD1_BUTTON_DPAD_RIGHT)):
       walk[0] -= 0.1
 
     if walk[0] and walk[1]:
@@ -111,7 +111,7 @@ class Player:
     return self.face
 
   def doMovement(self, room) -> None: #Handles player movement
-    if px.btnp(px.KEY_C): #Enter/exit dash state
+    if px.btnp(px.KEY_C) or px.btnp(px.GAMEPAD1_BUTTON_Y): #Enter/exit dash state
       self.doDash()
 
     match self.tileOn(room)[1]:
@@ -141,17 +141,17 @@ class Player:
 
   #Inputs and stuff
   def doAttack(self) -> None: #Attacks if attacking
-    if px.btnp(px.KEY_X) and not self.shield:
+    if (px.btnp(px.KEY_X) or px.btnp(px.GAMEPAD1_BUTTON_X)) and not self.shield:
       if self.attackFrame == -18:
         self.attackFrame = 36
 
   def doShield(self) -> None: #Shields if shielding
-    self.shield = px.btn(px.KEY_Z)
+    self.shield = px.btn(px.KEY_Z) or px.btn(px.GAMEPAD1_BUTTON_B)
     if self.attackFrame >= 0:
       self.shield = False
 
   def doInputs(self, room) -> None: #Gets player input and moves player
-    if px.btn(px.KEY_SPACE):
+    if px.btn(px.KEY_SPACE) or px.btn(px.GAMEPAD1_BUTTON_START):
       return
 
     self.doMovement(room)
@@ -237,7 +237,8 @@ class Player:
   def checkTraps(self, room) -> None: #Checks the traps to do damage to the player
     for trap in room.traps:
       if length([trap.pos[i] + 0.5 for i in range(2)], [self.location[i]/16 for i in range(2)]) < self.radius*1.5:
-        self.takeDamage(1, trap.currDirection)
+        if trap.currDirection != [0, 0]:
+          self.takeDamage(1, trap.currDirection)
 
 
   def update(self, gameMap) -> None:
