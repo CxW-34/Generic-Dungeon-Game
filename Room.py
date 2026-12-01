@@ -1,14 +1,14 @@
 # Generic Dungeon Game - Room Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 29/11/2026
+# Last updated - 01/12/2026
 
 # Imports
 import random as rng
 from math import e
 from datetime import datetime
 import pyxel as px
-from sharedFunctions import hash
+from sharedFunctions import hash, length
 from Trap import Trap
 
 class Room(): #Room class
@@ -20,10 +20,6 @@ class Room(): #Room class
     self.makeConnections(location, totalRooms, map, toAdd, roomType)
     self.roomType = roomType
     self.roomFound = False
-
-    self.enemies = []
-    self.currEnemies = self.enemies
-    self.traps = []
 
   def choiceConnection(self, totalRooms, roomsAdded, direction='') -> str: #Chooses what type of connection to put
     rng.seed = hash(self.hash + direction + 'Change')
@@ -175,6 +171,10 @@ class Room(): #Room class
     self.extras('Hole')
     self.extras('Pillar')
     self.tileVars = [[0 for i in range(9)] for j in range(9)]
+    
+    self.traps = self.addTraps()
+    self.enemies = []
+    self.currEnemies = self.enemies
 
   def addChest(self, contents) -> None: #Adds a chest to a random location in the room
     rng.seed = hash(self.hash + 'chest' + 'x')
@@ -185,31 +185,63 @@ class Room(): #Room class
       self.tiles[x][y] = 'Chest'
     self.chest = [contents, x, y]
 
-  def addTrap(self, i) -> None: #Adds a singular trap to the traps list
-    attempt = 0
-    found = False
-    while not found:
-      rng.seed = hash(self.seed, str(i), str(attempt), str(x))
-      x = rng.randrange(1, 8)
-      rng.seed = hash(self.seed, str(i), str(attempt), str(y))
-      y = rng.randrange(1, 8)
-    if self.tiles[x][y] == 'Tile':
-      startLoc = [x, y]
-      rng.seed = hash(self.seed, str(i), str(attempt), str(direction))
-      direction = rng.randrange(5)
-      endLoc = []
-      heat = 'Warm'
-      link = None
-      self.traps.append(Trap(startLoc, endLoc, heat, link))
-      return
-    attempt += 1
-    
+  def findEndLoc(self, startLoc, d) -> list[int, list[int]]: #Finds the end location of a trap given start location and direction
+    hit = False
+    endLoc = startLoc
+    while not hit:
+      if self.tiles[d[0]][d[1]] != 'Tile':
+        endLoc = [endLoc[i] + d[i] for i in range(2)]
+      else:
+        hit = True
+        if length(startLoc, endLoc) > maxD:
+          maxD = int(length(startLoc, endLoc))
 
-  def addTraps(self) -> None: #Adds traps to the room
-    rng.seed = hash(self.seed + 'Trap')
-    trapsToAdd = rng.binomialvariate(1, 0.2)
+    return [maxD, d]
+
+  def addTrap(self, i) -> Trap: #Adds a singular trap to the traps list
+    attempt = 0
+    success = False
+    while not success:
+      i = 0 #Find a tile
+      found = False
+      while not found:
+        rng.seed = hash(self.hash + str(i) + str(attempt) + 'x')
+        x = rng.randrange(1, 8)
+        rng.seed = hash(self.hash + str(i) + str(attempt) + 'y')
+        y = rng.randrange(1, 8)
+        if self.tiles[x][y] == 'Tile':
+          startLoc = [x, y]
+        else:
+          i += 1
+
+        maxD = 0 #Find the best direction
+        direction = [0, 1]
+        for d in [[0, 1], [1, 0], [0, -1], [-1, 0]]:
+          endLocStuff = self.findEndLoc(startLoc, d)
+          if endLocStuff[0] > maxD:
+            maxD = endLocStuff[0]
+            direction = endLocStuff[1]
+
+        if maxD > 2: #Is the path good enough?
+          success = True
+        attempt += 1
+        if attempt >= 5:
+          return 'Fail'
+      
+    endLoc = self.findEndLoc(startLoc, direction)
+    heat = self.tileVars[startLoc[0]][startLoc[1]]
+    link = None
+    return Trap(startLoc, endLoc, heat, link)
+    
+  def addTraps(self) -> list[Trap]: #Adds traps to the room
+    traps = []
+    rng.seed = hash(self.hash + 'Trap')
+    trapsToAdd = rng.binomialvariate(2, 0.2)
     for i in range(trapsToAdd):
-      self.addTrap(i)
+      trap = self.addTrap(i)
+      if trap != 'Fail':
+        traps.append(trap)
+    return traps
 
 
   def enter(self) -> None: #On entering the room

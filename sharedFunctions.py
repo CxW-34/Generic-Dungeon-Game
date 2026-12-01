@@ -18,5 +18,7 @@ def posNeg(num) -> int: #returns if a number is positive or negative
   else:
     return -1
 
-def length(vector) -> float: #Returns a float length from a vector e.g v -> |v|
-  return (vector[0]**2 + vector[1]**2)**0.5
+def length(vector1, vector2=None) -> float: #Returns a float length from a vector e.g v -> |v|
+  if vector2 != None:
+    return ((vector1[0] - vector2[0])**2 + (vector1[1] - vector2[1])**2)**0.5
+  return (vector1[0]**2 + vector1[1]**2)**0.5

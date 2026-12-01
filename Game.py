@@ -11,10 +11,12 @@ import random as rng
 from sharedFunctions import hash, posNeg, length
 from Room import Room
 from Player import Player
+from time import time
 
 #Classes
 class Game(): #Main Game class. Initialising a Game object runs the game
   def __init__(self):
+    start = time()
     # constants
     SCALE = 1
     self.HEIGHT = 144*SCALE
@@ -47,6 +49,7 @@ class Game(): #Main Game class. Initialising a Game object runs the game
     self.perlinNoise(1, 0.8)
     self.makeTemperament()
 
+    print(time() - start)
     px.init(width=self.WIDTH, height=self.HEIGHT, title='Generic Dungeon Game', fps=144)
     px.load('Assets.pyxres')
     px.run(self.update, self.draw)
