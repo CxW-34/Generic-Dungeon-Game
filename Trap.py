@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Trap Class
 # Created - 30/11/2026
 # Owner - Xia34_
-# Last updated - 30/11/2026
+# Last updated - 01/12/2026
 
 import pyxel as px
 from sharedFunctions import length
@@ -25,7 +25,6 @@ class Trap:
 
     if self.cycle > self.maxCycle + 36:
       self.cycle = -self.maxCycle*2 - 18
-
 
   def updateLoc(self) -> None: #Updates the location based on time in the cycle
     if self.cycle <= -18:

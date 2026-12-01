@@ -183,22 +183,33 @@ class Room(): #Room class
     y = rng.randrange(2, 8)
     if contents in ['Map', 'Compass']:
       self.tiles[x][y] = 'Chest'
-      self.chest = [contents, x, y]
-      return
     self.chest = [contents, x, y]
 
-  def addTrap(self) -> None: #Adds a singular trap to the traps list
-    startLoc = []
-    endLoc = []
-    heat = 'Warm'
-    link = None
-    self.traps.append(Trap(startLoc, endLoc, heat, link))
+  def addTrap(self, i) -> None: #Adds a singular trap to the traps list
+    attempt = 0
+    found = False
+    while not found:
+      rng.seed = hash(self.seed, str(i), str(attempt), str(x))
+      x = rng.randrange(1, 8)
+      rng.seed = hash(self.seed, str(i), str(attempt), str(y))
+      y = rng.randrange(1, 8)
+    if self.tiles[x][y] == 'Tile':
+      startLoc = [x, y]
+      rng.seed = hash(self.seed, str(i), str(attempt), str(direction))
+      direction = rng.randrange(5)
+      endLoc = []
+      heat = 'Warm'
+      link = None
+      self.traps.append(Trap(startLoc, endLoc, heat, link))
+      return
+    attempt += 1
+    
 
   def addTraps(self) -> None: #Adds traps to the room
     rng.seed = hash(self.seed + 'Trap')
     trapsToAdd = rng.binomialvariate(1, 0.2)
     for i in range(trapsToAdd):
-      self.addTrap()
+      self.addTrap(i)
 
 
   def enter(self) -> None: #On entering the room

@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Game Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 30/11/2026
+# Last updated - 01/12/2026
 
 # Imports
 from datetime import datetime
@@ -117,7 +117,7 @@ class Game(): #Main Game class. Initialising a Game object runs the game
     rooms = []
     dists = []
     for room in self.map: #Find all rooms in the map and get their distance from the node room
-      if not room in [[0, 0], [0, 1]]:
+      if not self.map[room].location in [[0, 0], [0, 1]]:
         dist = length(self.map[room].location)
         rooms.append([dist, self.map[room].location])
         dists.append(dist)
