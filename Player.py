@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Player Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 01/12/2026
+# Last updated - 02/12/2026
 
 # Imports
 import pyxel as px
@@ -37,7 +37,7 @@ class Player:
       self.damageCooldown = 64
     if direction != 'None':
       for i in range(2):
-        self.velocity[i] += direction[i]/50
+        self.velocity[i] += direction[i]/80
 
   def heal(self, hp=5) -> None: #For healing the player
     self.health = min(8, self.health + hp)
@@ -116,14 +116,14 @@ class Player:
 
     match self.tileOn(room)[1]:
       case 'Cold':
-        friction = self.friction[0]*3
+        friction = self.friction[0]*4
       case _:
         friction = self.friction[1]*4
 
     if self.isDash:
       for axis in range(2):
         if self.tileOn(room)[1] == 'Cold':
-          self.velocity[axis] += self.dashDirection[axis]*friction*10 #Needs the extra boost on ice
+          self.velocity[axis] += self.dashDirection[axis]*friction*12 #Needs the extra boost on ice
         else:
           self.velocity[axis] += self.dashDirection[axis]*friction
     else: #If not dashing have usual controls

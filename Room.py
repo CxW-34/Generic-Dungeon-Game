@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Room Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 01/12/2026
+# Last updated - 02/12/2026
 
 # Imports
 import random as rng
@@ -244,7 +244,7 @@ class Room: #Room class
       linkHeat = self.tileVars[link[0]][link[1]]
       return Trap(startLoc, endLoc, heat, link, linkHeat)
     else:
-      return Trap(startLoc, endLoc, heat, None)
+      return Trap(startLoc, endLoc, heat)
     
   def addTraps(self) -> list[Trap]: #Adds traps to the room
     if self.roomType == 'Node': #Node room is safe
@@ -252,6 +252,8 @@ class Room: #Room class
     traps = []
     rng.seed = hash(self.hash + 'Trap')
     trapsToAdd = rng.binomialvariate(4, 0.5)
+    if self.roomType == 'Boss':
+      trapsToAdd += 4
     for i in range(trapsToAdd):
       trap = self.addTrap(i)
       if trap != 'Fail':
@@ -292,10 +294,10 @@ class Room: #Room class
 
   def checkOpenDoor(self, player, roomAbove, maxKeys) -> None: #Opens the boss door if the player has the keys needed
       locP = [int(player.location[0]/16), int(player.location[1]/16)]
-      if locP == [4, 7] and player.face == 'North' and player.keys == maxKeys and (px.btnp(px.KEY_Z) or px.btnp(px.GAMEPAD1_BUTTON_B)) and not (px.btn(px.KEY_SPACE) or px.btn(px.GAMEPAD1_BUTTON_START)):
+      if locP == [4, 7] and player.face == 'North' and player.keys >= int(maxKeys/3) and (px.btnp(px.KEY_Z) or px.btnp(px.GAMEPAD1_BUTTON_B)) and not (px.btn(px.KEY_SPACE) or px.btn(px.GAMEPAD1_BUTTON_START)):
         self.tiles[4][8] = 'Arch'
         roomAbove.tiles[4][0] = 'Arch'
-        player.keys = 0
+        player.keys -= int(maxKeys/3)
 
 
   def drawTile(self, x, y, HEIGHT, layer, shift) -> None: #Draws a tile

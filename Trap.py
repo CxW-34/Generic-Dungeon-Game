@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Trap Class
 # Created - 30/11/2026
 # Owner - Xia34_
-# Last updated - 01/12/2026
+# Last updated - 02/12/2026
 
 import pyxel as px
 from sharedFunctions import length
@@ -54,6 +54,28 @@ class Trap:
     self.updateLoc()
     
   def draw(self, HEIGHT, layer, shift) -> None:
+    w = 16
+    h = 16
+    
+    if layer == 1 and self.linkLoc != None:
+      match self.linkHeat:
+        case 'Cold':
+          img = 0
+        case 'Warm':
+          img = 1
+        case 'Hot':
+          img = 2
+        case _:
+          img = 1
+      scale = HEIGHT/9/16
+      x = self.linkLoc[0]
+      y = self.linkLoc[1]
+      locX = HEIGHT*7/9 + x*HEIGHT/9 - shift[0] + (scale/2 - 0.5)*16
+      locY = HEIGHT     - y*HEIGHT/9 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/9
+      px.blt(locX, locY, img, 32, 0, w, h, scale=scale)
+    
+    if layer != 2:
+      return
     match self.heat:
       case 'Cold':
         img = 0
@@ -64,18 +86,6 @@ class Trap:
       case _:
         img = 1
         print('Warning: trap version not found')
-    w = 16
-    h = 16
-    
-    if layer == 1 and self.linkLoc != None:
-      scale = HEIGHT/9/16
-      x = self.linkLoc[0]
-      y = self.linkLoc[1]
-      locX = HEIGHT*7/9 + x*HEIGHT/9 - shift[0] + (scale/2 - 0.5)*16
-      locY = HEIGHT     - y*HEIGHT/9 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/9
-      px.blt(locX, locY, img, 32, 0, w, h, scale=scale)
-    if layer != 2:
-      return
     
     scale = HEIGHT/9/16
     x = self.pos[0]

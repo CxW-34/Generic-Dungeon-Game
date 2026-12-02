@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Game Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 01/12/2026
+# Last updated - 02/12/2026
 
 # Imports
 from datetime import datetime
@@ -38,8 +38,8 @@ class Game(): #Main Game class. Initialising a Game object runs the game
     self.perlinNoise(5, 0.025)
     self.perlinNoise(4, 0.05)
     self.perlinNoise(3, 0.075)
-    self.perlinNoise(2, 0.6)
-    self.perlinNoise(1, 0.8)
+    self.perlinNoise(2, 0.4)
+    self.perlinNoise(1, 0.2)
     self.makeTemperament()
 
     for room in self.map:
@@ -122,7 +122,6 @@ class Game(): #Main Game class. Initialising a Game object runs the game
     if px.btnp(px.KEY_H) or px.btnp(px.GAMEPAD1_BUTTON_A):
       self.player.heal()
     
-
   def addChest(self, chestType='Key', numToAdd=1, n=0) -> None: #Adds a chest to a random room
     rooms = []
     dists = []
@@ -338,7 +337,7 @@ class Game(): #Main Game class. Initialising a Game object runs the game
 
   def drawGame(self) -> None: #Draws the game when player is in game
     # Layer 1 is Room
-    # Layer 2 is Player, traps
+    # Layer 2 is Sprites (Player, Traps, Enemies)
     # Layer 3 is Pillar
     # Layer 4 is Doors
     shift = self.getShift()
