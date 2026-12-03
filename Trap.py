@@ -1,8 +1,9 @@
 # Generic Dungeon Game - Trap Class
 # Created - 30/11/2026
 # Owner - Xia34_
-# Last updated - 02/12/2026
+# Last updated - 03/12/2026
 
+# Imports
 import pyxel as px
 from sharedFunctions import length
 
