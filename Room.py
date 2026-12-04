@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Room Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 02/12/2026
+# Last updated - 04/12/2026
 
 # Imports
 import random as rng
@@ -10,6 +10,7 @@ from datetime import datetime
 import pyxel as px
 from sharedFunctions import *
 from Trap import Trap
+from Enemy import Enemy
 
 class Room: #Room class
   def __init__(self, location, totalRooms, map, toAdd, roomType='Normal'):
@@ -174,7 +175,7 @@ class Room: #Room class
 
   def populateRoom(self) -> None: #Populates the room with enemies and stuff. Needs to be run after perlin noise
     self.traps = self.addTraps()
-    self.enemies = []
+    self.enemies = self.addEnemies()
     self.currEnemies = self.enemies
 
   def addChest(self, contents) -> None: #Adds a chest to a random location in the room
@@ -186,7 +187,7 @@ class Room: #Room class
       self.tiles[x][y] = 'Chest'
     self.chest = [contents, x, y]
 
-  def findEndLoc(self, startLoc, d) -> list[int, list[int]]: #Finds the end location of a trap given start location and direction
+  def findEndLoc(self, startLoc, d) -> list[float, list[int]]: #Finds the end location of a trap given start location and direction
     hit = False
     endLoc = startLoc
     while not hit:
@@ -259,6 +260,9 @@ class Room: #Room class
       if trap != 'Fail':
         traps.append(trap)
     return traps
+
+  def addEnemies(self) -> list[Enemy]:
+    return [Enemy(4, 4, self.tiles)]
 
 
   def enter(self) -> None: #On entering the room

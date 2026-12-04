@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Player Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 02/12/2026
+# Last updated - 04/12/2026
 
 # Imports
 import pyxel as px
@@ -31,13 +31,12 @@ class Player:
     self.attackFrame = -1
     self.shield = False
 
-  def takeDamage(self, damage=1, direction='None', ignoreCooldown=False) -> None: #Fpr taking damage (to be used by enemy class)
+  def takeDamage(self, damage=1, direction=[0, 0], ignoreCooldown=False) -> None: #Fpr taking damage (to be used by enemy class)
     if ignoreCooldown or not self.damageCooldown:
       self.health = max(0, self.health - damage)
       self.damageCooldown = 64
-    if direction != 'None':
-      for i in range(2):
-        self.velocity[i] += direction[i]/80
+    for i in range(2):
+      self.velocity[i] += direction[i]/80
 
   def heal(self, hp=5) -> None: #For healing the player
     self.health = min(8, self.health + hp)
