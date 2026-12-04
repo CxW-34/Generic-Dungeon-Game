@@ -261,8 +261,9 @@ class Room: #Room class
         traps.append(trap)
     return traps
 
-  def addEnemies(self) -> list[Enemy]:
-    return [Enemy(4, 4, self.tiles)]
+  def addEnemies(self) -> list[Enemy]: #Adds the enemies to the game
+    # return [Enemy([4, 4], self.tiles)]
+    return []
 
 
   def enter(self) -> None: #On entering the room
@@ -406,7 +407,7 @@ class Room: #Room class
     for trap in self.traps:
       trap.update(player)
     for enemy in self.enemies:
-      enemy.update()
+      enemy.update(player, self.tiles)
 
   def draw(self, HEIGHT, shift, layer) -> None:
     for x in range(9):
@@ -415,3 +416,6 @@ class Room: #Room class
 
     for trap in self.traps:
       trap.draw(HEIGHT, layer, shift)
+
+    for enemy in self.enemies:
+      enemy.draw(HEIGHT, shift)
