@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Game Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 02/12/2026
+# Last updated - 05/12/2026
 
 # Imports
 from datetime import datetime
@@ -375,7 +375,7 @@ class Game(): #Main Game class. Initialising a Game object runs the game
         roomAbove = self.map[str([self.cRoom[0], self.cRoom[1] + 1])]
       else:
         roomAbove = None
-      self.map[str(self.cRoom)].update(self.player, roomAbove, int(len(self.map)/3))
+      self.map[str(self.cRoom)].update(self.player, roomAbove, int(len(self.map)/3), True)
       shift = self.getShift()
       try:
         if shift[0] != 0.0:

@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Room Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 04/12/2026
+# Last updated - 05/12/2026
 
 # Imports
 import random as rng
@@ -262,8 +262,8 @@ class Room: #Room class
     return traps
 
   def addEnemies(self) -> list[Enemy]: #Adds the enemies to the game
-    # return [Enemy([4, 4], self.tiles)]
-    return []
+    return [Enemy([4, 4], self.tiles)]
+    # return []
 
 
   def enter(self) -> None: #On entering the room
@@ -390,7 +390,7 @@ class Room: #Room class
             elif x == 8:
               px.blt(locX, locY, img, u, v, w, h, px.COLOR_NAVY, scale=scale, rotate=90)
 
-  def update(self, player, roomAbove, maxKeys) -> None:
+  def update(self, player, roomAbove, maxKeys, currRoom=False) -> None:
     if self.location == [0, 2]:
       pass
 
@@ -406,8 +406,10 @@ class Room: #Room class
 
     for trap in self.traps:
       trap.update(player)
-    for enemy in self.enemies:
-      enemy.update(player, self.tiles)
+    
+    if currRoom:
+      for enemy in self.enemies:
+        enemy.update(player, self.tiles)
 
   def draw(self, HEIGHT, shift, layer) -> None:
     for x in range(9):
@@ -418,4 +420,4 @@ class Room: #Room class
       trap.draw(HEIGHT, layer, shift)
 
     for enemy in self.enemies:
-      enemy.draw(HEIGHT, shift)
+      enemy.draw(HEIGHT, layer, shift)
