@@ -1,51 +1,79 @@
 # Generic Dungeon Game - Enemy Class
 # Created - 03/12/2026
 # Owner - Xia34_
-# Last updated - 05/12/2026
+# Last updated - 06/12/2026
 
 # Imports
 import pyxel as px
 from sharedFunctions import length
 
 class Enemy:
-  def __init__(self, startLoc, room):
+  def __init__(self, startLoc, endLoc):
     self.loc = startLoc
     self.startLoc = startLoc
+    self.endLoc = endLoc
+
+
+    self.health = 3
+    self.damageCooldown = 0
 
     self.state = 'Passive' # Passive, Alert, Spotted
     self.playerLoc = [-1, -1] # Last seen player location
     self.path = [] # Path to player
 
-  def endSort(self, lst) -> list[list]: #Sorts the list by the end index
+
+  def takeDamage(self, damage=1, direction=[0, 0], ignoreCooldown=False) -> None: #For taking damage
+    if ignoreCooldown or not self.damageCooldown:
+      self.health = max(0, self.health - damage)
+      self.damageCooldown = 64
+    for i in range(2):
+      self.velocity[i] += direction[i]/80
+
+  def endSort(self, lst) -> list[list]: #Sorts the list by the endLoc index
     return sorted(lst, key=lambda x: x[-1], reverse=True)
 
-  def aStarVisualise(self, HEIGHT, layer, shift): #Draws the A* stuff
+  def aStarVisualise(self, HEIGHT, layer, shift) -> None: #Draws the A* stuff
     if layer != 1:
       return
-    
-    scale = HEIGHT/9/16 #Width of a pixel
-    for tile in self.path:
-      locX = HEIGHT*7/9 + tile[0]*HEIGHT/9 - shift[0] + (scale/2 - 0.5)*16
-      locY = HEIGHT     - tile[1]*HEIGHT/9 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/9
-      px.rect(locX, locY, 16, 16, px.COLOR_WHITE)
 
-  def aStarNumerical(self, added, HEIGHT=144, layer=1, shift=[0, 0]):
+    try:
+      scale = HEIGHT/9/16 #Width of a pixel
+      for i in range(len(self.path) - 1):
+        locX1 = HEIGHT*7/9 + self.path[i][0]*HEIGHT/9 - shift[0] + scale*8
+        locY1 = HEIGHT     - self.path[i][1]*HEIGHT/9 + shift[1] + scale*8 - HEIGHT/9
+        locX2 = HEIGHT*7/9 + self.path[i + 1][0]*HEIGHT/9 - shift[0] + scale*8
+        locY2 = HEIGHT     - self.path[i + 1][1]*HEIGHT/9 + shift[1] + scale*8 - HEIGHT/9
+        px.line(locX1, locY1, locX2, locY2, px.COLOR_WHITE)
+    except:
+      pass
+
+  def aStarNumerical(self, HEIGHT=144, layer=1, shift=[0, 0]) -> None:
     if layer != 1:
       return
-    
-    scale = HEIGHT/9/16 #Width of a pixel
-    for tile in added:
-      locX = HEIGHT*7/9 + tile[0]*HEIGHT/9 - shift[0] + (scale/2 - 0.5)*16
-      locY = HEIGHT     - tile[1]*HEIGHT/9 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/9
-      # px.rect(locX, locY, 16, 16, px.COLOR_WHITE)
-      px.text(locX, locY, '\n'.join([str(tile[4])[:3], str(tile[6])[:3]]), px.COLOR_BLACK)
+
+    try:
+      scale = HEIGHT/9/16 #Width of a pixel
+      for tile in self.added:
+        locX = HEIGHT*7/9 + tile[0]*HEIGHT/9 - shift[0] + (scale/2 - 0.5)*16
+        locY = HEIGHT     - tile[1]*HEIGHT/9 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/9
+        # px.rect(locX, locY, 16, 16, px.COLOR_WHITE)
+        px.text(locX, locY, '\n'.join([str(tile[4])[:3], str(tile[6])[:3]]), px.COLOR_BLACK)
+
+      for tile in self.toAdd:
+        locX = HEIGHT*7/9 + tile[0]*HEIGHT/9 - shift[0] + (scale/2 - 0.5)*16
+        locY = HEIGHT     - tile[1]*HEIGHT/9 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/9
+        # px.rect(locX, locY, 16, 16, px.COLOR_WHITE)
+        px.text(locX, locY, '\n'.join([str(tile[4])[:3], str(tile[6])[:3]]), px.COLOR_RED)
+    except:
+      pass
+
 
   def aStar(self, room) -> list[list[int]]: #Finds a route between the enemy and the player
     solidTiles = [
       'Wall Top', 'Wall Bottom', 'Wall Left', 'Wall Right', 'Corner Inner', 'Corner Outer',
       'Pillar', 'Boss Door', 'Self Locking Door', 'Hole'
       ]
-    directions = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]
+    directions = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]]
 
     if self.playerLoc == [-1, -1]:
       return []
@@ -76,7 +104,16 @@ class Enemy:
     while not found:
       toAdd = self.endSort(toAdd)
       added.append(toAdd.pop())
+      for add in toAdd:
+        if add[:2] == added[-1][:2]:
+          toAdd.remove(add)
+
+      if added[-1][0:2] == target:
+        found = True
+
+      # Check an individual tile surroundings
       for d in directions:
+        
         # Check if the tile should be added/how to add the tile
         nLoc = [added[-1][0] + d[0], added[-1][1] + d[1]] # New location
         inAdded = False
@@ -105,19 +142,28 @@ class Enemy:
         # Adds a break
         if added[-1][0:2] == target:
           found = True
+        if toAdd == []:
+          break
+
+      if toAdd == []:
+        break
 
     #Work backwards
-    path = []
-    currTile = added[-1][:2] # Just the location of the next tile
-    while currTile != [None, None]:
-      for tile in added:
-        if tile[:2] == currTile:
-          path.append(currTile[:2])
-          currTile = tile[2:4]
-          break
-    
-    self.added = added
-    return path[::-1]
+    if found:
+      path = []
+      currTile = added[-1][:2] # Just the location of the next tile
+      while currTile != [None, None]:
+        for tile in added:
+          if tile[:2] == currTile:
+            path.append(currTile[:2])
+            currTile = tile[2:4]
+            break
+      
+      self.added = added
+      self.toAdd = toAdd
+      return path[::-1]
+
+    return self.path
 
   def lineOfSight(self, player, room) -> bool: #Checks if the enemy has line of sight with the player
     # Vector stuff
@@ -141,17 +187,31 @@ class Enemy:
     
     return True
 
+  def walk(self) -> None:
+    match self.state:
+      case 'Passive':
+        pass
+      case 'Active':
+        pass
+      case 'Alert':
+        pass
+
+  def enter(self) -> None:
+    self.state = 'Passive'
+    self.playerLoc = [-1, -1]
+
 
   def update(self, player, room) -> None:
     if self.lineOfSight(player, room):
       self.playerLoc = [int(player.location[i]/16) for i in range(2)]
+      self.state = 'Alert'
+    else:
+      if self.state == 'Alert':
+        self.state = 'Active'
 
     self.path = self.aStar(room)
 
   def draw(self, HEIGHT, layer, shift) -> None:
-    try:
-      self.aStarVisualise(HEIGHT, layer, shift)
-      self.aStarNumerical(self.added, HEIGHT, layer, shift)
-    except:
-      pass
+    # self.aStarVisualise(HEIGHT, layer, shift)
+    # self.aStarNumerical(HEIGHT, layer, shift)
     pass

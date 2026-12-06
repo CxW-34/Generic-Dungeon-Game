@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Room Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 05/12/2026
+# Last updated - 06/12/2026
 
 # Imports
 import random as rng
@@ -262,13 +262,15 @@ class Room: #Room class
     return traps
 
   def addEnemies(self) -> list[Enemy]: #Adds the enemies to the game
-    return [Enemy([4, 4], self.tiles)]
+    return [Enemy([4, 4], [4, 4])]
     # return []
 
 
   def enter(self) -> None: #On entering the room
     self.roomFound = True
     self.currEnemies = self.enemies
+    for enemy in self.currEnemies:
+      enemy.enter()
 
   def checkOpenChest(self, player) -> None: #Opens a chest if the player tries to
     if self.tiles[self.chest[1]][self.chest[2]] == 'Chest' and not (px.btn(px.KEY_SPACE) or px.btn(px.GAMEPAD1_BUTTON_START)) and (px.btnp(px.KEY_Z) or px.btnp(px.GAMEPAD1_BUTTON_B)):
@@ -395,7 +397,7 @@ class Room: #Room class
       pass
 
 
-    if self.enemies == []:
+    if self.currEnemies == []:
       if self.chest[0] != 'None' and not self.tiles[self.chest[1]][self.chest[2]] in ['Chest', 'Open Chest']:
         self.tiles[self.chest[1]][self.chest[2]] = 'Chest'
 
@@ -408,7 +410,7 @@ class Room: #Room class
       trap.update(player)
     
     if currRoom:
-      for enemy in self.enemies:
+      for enemy in self.currEnemies:
         enemy.update(player, self.tiles)
 
   def draw(self, HEIGHT, shift, layer) -> None:
@@ -419,5 +421,5 @@ class Room: #Room class
     for trap in self.traps:
       trap.draw(HEIGHT, layer, shift)
 
-    for enemy in self.enemies:
+    for enemy in self.currEnemies:
       enemy.draw(HEIGHT, layer, shift)
