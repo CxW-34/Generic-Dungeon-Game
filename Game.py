@@ -13,7 +13,7 @@ from Room import Room
 from Player import Player
 
 #Classes
-class Game(): #Main Game class. Initialising a Game object runs the game
+class Game: #Main Game class. Initialising a Game object runs the game
   def __init__(self):
     # constants
     SCALE = 1
