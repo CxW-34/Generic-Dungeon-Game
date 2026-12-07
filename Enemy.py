@@ -212,6 +212,6 @@ class Enemy:
     self.path = self.aStar(room)
 
   def draw(self, HEIGHT, layer, shift) -> None:
-    # self.aStarVisualise(HEIGHT, layer, shift)
-    # self.aStarNumerical(HEIGHT, layer, shift)
+    self.aStarVisualise(HEIGHT, layer, shift)
+    self.aStarNumerical(HEIGHT, layer, shift)
     pass
