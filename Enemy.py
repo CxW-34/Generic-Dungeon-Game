@@ -14,7 +14,7 @@ class Enemy:
     self.startLoc = startLoc
     self.endLoc = endLoc
     self.heat = heat
-
+    self.face = 'South'
 
     self.health = 3
     self.damageCooldown = 0
@@ -23,6 +23,7 @@ class Enemy:
     self.playerLoc = [-1, -1] # Last seen player location
     self.path = [] # Path to player
 
+  #Inputs and debug stuff
   def takeDamage(self, damage=1, direction=[0, 0], ignoreCooldown=False) -> None: #For taking damage
     if ignoreCooldown or not self.damageCooldown:
       self.health = max(0, self.health - damage)
@@ -68,7 +69,7 @@ class Enemy:
     except:
       pass
 
-
+  #Actions/decisions
   def aStar(self, room) -> list[list[int]]: #Finds a route between the enemy and the player
     solidTiles = [
       'Wall Top', 'Wall Bottom', 'Wall Left', 'Wall Right', 'Corner Inner', 'Corner Outer',
@@ -148,14 +149,14 @@ class Enemy:
             break
       
       self.added = added
-      self.toAdd = toAdd
+      # self.toAdd = toAdd #Only needed if displaying extra A* information
       return path[::-1]
 
     return self.path
 
   def lineOfSight(self, player, room) -> bool: #Checks if the enemy has line of sight with the player
     # Vector stuff
-    rayVector = [player.location[i]/16 - (self.loc[i] + 0.5) for i in range(2)] #Total vector that needs to be covered
+    rayVector = [player.loc[i]/16 - (self.loc[i]) for i in range(2)] #Total vector that needs to be covered
     vLength = length(rayVector)
     if vLength == 0:
       return True
@@ -168,19 +169,20 @@ class Enemy:
       ]
 
     while length(ray) < length(rayVector):
-      pos = [int((self.loc[i] + 0.5 + ray[i])) for i in range(2)]
+      pos = [int((self.loc[i] + ray[i])) for i in range(2)]
       if room[pos[0]][pos[1]] in solidTiles:
         return False
       ray = [ray[i] + rayV[i] for i in range(2)]
-    
+
     return True
 
   def walkTo(self, loc, room) -> None: #Walks to a location
-    if length(self.loc, loc) < 1:
+    if length(self.loc, loc) == 0:
       return
-
-    for i in range(2):
-      self.loc[i] += (loc[i] - self.loc[i])/length(loc, self.loc)*0.01
+    leng = length(loc, [int(self.loc[j]) for j in range(2)])
+    if leng:
+      for i in range(2):
+        self.loc[i] += (loc[i] - int(self.loc[i]))/leng*0.0125
 
   def nextLoc(self) -> list[int]: #Finds the next location to go to in the path
     #Find the current location in the path
@@ -200,22 +202,23 @@ class Enemy:
     endPos = pos
     for i in range(pos, len(self.path) - 1):
       if [self.path[i + 1][axis] - self.path[i][axis] for axis in range(2)] != direction:
-        endPos = i
         break
-
+      else:
+        endPos = i + 1
+    
     return self.path[endPos]
 
   def walk(self, room) -> None: #Chooses how to walk
     self.walkTo(self.nextLoc(), room)
 
-  def enter(self) -> None:
+  def enter(self) -> None: #Changes how the Enemy acts when the player enteres the room
     self.state = 'Passive'
     self.playerLoc = [-1, -1]
 
 
   def update(self, player, room) -> None:
     if self.lineOfSight(player, room):
-      self.playerLoc = [int(player.location[i]/16) for i in range(2)]
+      self.playerLoc = [int(player.loc[i]/16) for i in range(2)]
       self.state = 'Alert'
     else:
       if self.state == 'Alert':
@@ -231,21 +234,27 @@ class Enemy:
 
     if layer != 2:
       return
-    
+
+    scale = HEIGHT/9/16 #Width of a pixel
     #      Initial shift|Location shift|Shift for room slide|Shift to fix pos
-    # scale = HEIGHT/9/16 #Width of a pixel
-    # locX = HEIGHT*7/9 + self.location[0]*HEIGHT/9/16 - shift[0] + (scale/2 - 0.5)*16 - HEIGHT/18
-    # locY = HEIGHT     - self.location[1]*HEIGHT/9/16 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/18
-    # img = 0
-    # w = 16
-    # h = 16
+    locX = HEIGHT*7/9 + self.loc[0]*HEIGHT/9 - shift[0] + (scale/2 - 0.5)*16 - HEIGHT/18
+    locY = HEIGHT     - self.loc[1]*HEIGHT/9 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/18
+    match self.heat:
+      case 'Cold':
+        img = 0
+      case 'Hot':
+        img = 2
+      case _:
+        img = 1
+    w = 16
+    h = 16
     
-    # match self.face:
-    #   case 'North':
-    #     px.blt(locX, locY, img, 16, 48, w, h, px.COLOR_WHITE, scale=scale) #Player sprite
-    #   case 'South':
-    #     px.blt(locX, locY, img, 32, 48, w, h, px.COLOR_WHITE, scale=scale)
-    #   case 'East':
-    #     px.blt(locX, locY, img, 0, 48, w, h, px.COLOR_WHITE, scale=scale)
-    #   case _: #West
-    #     px.blt(locX, locY, img, 0, 48, -w, h, px.COLOR_WHITE, scale=scale)
+    match self.face:
+      case 'North':
+        px.blt(locX, locY, img, 32, 96, w, h, px.COLOR_PURPLE, scale=scale) #Player sprite
+      case 'South':
+        px.blt(locX, locY, img, 16, 96, w, h, px.COLOR_PURPLE, scale=scale)
+      case 'East':
+        px.blt(locX, locY, img, 48, 96, -w, h, px.COLOR_PURPLE, scale=scale)
+      case _: #West
+        px.blt(locX, locY, img, 48, 96, w, h, px.COLOR_PURPLE, scale=scale)

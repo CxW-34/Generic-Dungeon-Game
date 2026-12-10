@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Game Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 05/12/2026
+# Last updated - 10/12/2026
 
 # Imports
 from datetime import datetime
@@ -304,10 +304,10 @@ class Game: #Main Game class. Initialising a Game object runs the game
   def getShift(self) -> list[float]: #Gets the room shift
     shift = [0.0, 0.0]
     for axis in range(2):
-      if self.player.location[axis] > 16*8 - 8:
-        shift[axis] += (self.player.location[axis] - 16*8 + 8)*self.HEIGHT/48
-      elif self.player.location[axis] < 24:
-        shift[axis] += (self.player.location[axis] - 24)*self.HEIGHT/48
+      if self.player.loc[axis] > 16*8 - 8:
+        shift[axis] += (self.player.loc[axis] - 16*8 + 8)*self.HEIGHT/48
+      elif self.player.loc[axis] < 24:
+        shift[axis] += (self.player.loc[axis] - 24)*self.HEIGHT/48
     return shift
 
   def drawHearts(self) -> None: #Draws the hearts in the top left
@@ -392,13 +392,13 @@ class Game: #Main Game class. Initialising a Game object runs the game
 
       newRoom = False
       for axis in range(2):
-        if self.player.location[axis] > 144:
+        if self.player.loc[axis] > 144:
           self.cRoom[axis] += 1
-          self.player.location[axis] -= 144
+          self.player.loc[axis] -= 144
           newRoom = True
-        elif self.player.location[axis] < 0:
+        elif self.player.loc[axis] < 0:
           self.cRoom[axis] -= 1
-          self.player.location[axis] += 144
+          self.player.loc[axis] += 144
           newRoom = True
 
       if newRoom:

@@ -9,7 +9,7 @@ from sharedFunctions import posNeg, length
 
 class Player:
   def __init__(self):
-    self.location = [72.0, 72.0] #Shown as player centre
+    self.loc = [72.0, 72.0] #Shown as player centre
     self.velocity = [0.0, 0.0]
     self.face = 'South'
     self.health = 8
@@ -135,7 +135,7 @@ class Player:
     #Friction and movement
     self.doFriction(room)
     for axis in range(2):
-      self.location[axis] += self.velocity[axis]
+      self.loc[axis] += self.velocity[axis]
 
 
   #Inputs and stuff
@@ -159,7 +159,7 @@ class Player:
 
   def tileOn(self, room) -> list[str]: #Checks what tile type the player is on.
     try:
-      loc = [int(self.location[0]//16), int(self.location[1]//16)]
+      loc = [int(self.loc[0]//16), int(self.loc[1]//16)]
       return [room.tiles[loc[0]][loc[1]], room.tileVars[loc[0]][loc[1]]]
     except:
       return ['Tile', 'Warm']
@@ -189,7 +189,7 @@ class Player:
       'Wall Top', 'Wall Bottom', 'Wall Left', 'Wall Right', 'Corner Inner', 'Corner Outer',
       'Pillar', 'Boss Door', 'Self Locking Door'
       ]
-    pos = [self.location[0]/16, self.location[1]/16]
+    pos = [self.loc[0]/16, self.loc[1]/16]
 
     nearest = self.nearestTiles(pos)
 
@@ -225,17 +225,17 @@ class Player:
               pos = [pos[i] - vector[i]*magnitude for i in range(2)]
               # px.rect(720*7/9 + corner[0]*720/9, 720 - corner[1]*720/9, 1, 1, px.COLOR_WHITE) #Not sure how this went unnoticed for 2 phases but I think it gets overdrawn by other stuff during the draw phase
 
-    self.location = [pos[0]*16, pos[1]*16]
+    self.loc = [pos[0]*16, pos[1]*16]
 
     if self.tileOn(room)[0] == 'Hole' and not self.isDash:
-      self.location = self.lastDoor
+      self.loc = self.lastDoor
       self.velocity = [0.0, 0.0]
       self.takeDamage(1, ignoreCooldown=True)
 
   #Reactionary
   def checkTraps(self, room) -> None: #Checks the traps to do damage to the player
     for trap in room.traps:
-      if length([trap.pos[i] + 0.5 for i in range(2)], [self.location[i]/16 for i in range(2)]) < self.radius*1.5:
+      if length([trap.loc[i] + 0.5 for i in range(2)], [self.loc[i]/16 for i in range(2)]) < self.radius*1.5:
         if trap.currDirection != [0, 0]:
           self.takeDamage(1, trap.currDirection)
 
@@ -261,16 +261,16 @@ class Player:
     self.damageCooldown = max(0, self.damageCooldown - 1)
 
     #Changes what last door was when crossing rooms
-    if self.location[0]%144 != self.location[0] or self.location[1]%144 != self.location[1]:
-      self.lastDoor = [self.location[0]%144, self.location[1]%144]
+    if self.loc[0]%144 != self.loc[0] or self.loc[1]%144 != self.loc[1]:
+      self.lastDoor = [self.loc[0]%144, self.loc[1]%144]
 
   def draw(self, HEIGHT, shift, layer) -> None:
     if layer != 2:
       return
     #      Initial shift|Location shift|Shift for room slide|Shift to fix pos
     scale = HEIGHT/9/16 #Width of a pixel
-    locX = HEIGHT*7/9 + self.location[0]*HEIGHT/9/16 - shift[0] + (scale/2 - 0.5)*16 - HEIGHT/18
-    locY = HEIGHT     - self.location[1]*HEIGHT/9/16 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/18
+    locX = HEIGHT*7/9 + self.loc[0]*HEIGHT/9/16 - shift[0] + (scale/2 - 0.5)*16 - HEIGHT/18
+    locY = HEIGHT     - self.loc[1]*HEIGHT/9/16 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/18
     img = 0
     w = 16
     h = 16
