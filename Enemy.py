@@ -1,17 +1,19 @@
 # Generic Dungeon Game - Enemy Class
 # Created - 03/12/2026
 # Owner - Xia34_
-# Last updated - 06/12/2026
+# Last updated - 10/12/2026
 
 # Imports
 import pyxel as px
 from sharedFunctions import length
 
 class Enemy:
-  def __init__(self, startLoc, endLoc):
+  def __init__(self, startLoc, endLoc, heat):
     self.loc = startLoc
+    self.velocity = [0.0, 0.0]
     self.startLoc = startLoc
     self.endLoc = endLoc
+    self.heat = heat
 
 
     self.health = 3
@@ -20,7 +22,6 @@ class Enemy:
     self.state = 'Passive' # Passive, Alert, Spotted
     self.playerLoc = [-1, -1] # Last seen player location
     self.path = [] # Path to player
-
 
   def takeDamage(self, damage=1, direction=[0, 0], ignoreCooldown=False) -> None: #For taking damage
     if ignoreCooldown or not self.damageCooldown:
@@ -126,19 +127,6 @@ class Enemy:
             if length(d) == 1 or not (room[nLoc[0]][added[-1][1]] in solidTiles or room[added[-1][0]][nLoc[1]] in solidTiles): # Checks the other two tiles
               toAdd.append([nLoc[0], nLoc[1], added[-1][0], added[-1][1], added[-1][4] + length(d), length(nLoc, target)*0.99, added[-1][4] + length(d) + length(nLoc, target)*0.99])
 
-              # Might just be too much time loss for a little bit of memory savings
-              # replace = False
-              # for i in range(len(toAdd)):
-              #   new = [nLoc[0], nLoc[1], added[-1][0], added[-1][1], added[-1][4] + length(d), length(nLoc, target)*0.99, added[-1][4] + length(d) + length(nLoc, target)*0.99]
-              #   if toAdd[i][0:2] == nLoc:
-              #     toAdd[i][4] = min(toAdd[i][4], new[4])
-              #     toAdd[i][6] = toAdd[i][4] + toAdd[i][5]
-              #     if new[4] < toAdd[i][4]:
-              #       toAdd[i] = new
-              #       replace = True
-              # if not replace:
-              #   toAdd.append(new)
-
         # Adds a break
         if added[-1][0:2] == target:
           found = True
@@ -187,14 +175,38 @@ class Enemy:
     
     return True
 
-  def walk(self) -> None:
-    match self.state:
-      case 'Passive':
-        pass
-      case 'Active':
-        pass
-      case 'Alert':
-        pass
+  def walkTo(self, loc, room) -> None: #Walks to a location
+    if length(self.loc, loc) < 1:
+      return
+
+    for i in range(2):
+      self.loc[i] += (loc[i] - self.loc[i])/length(loc, self.loc)*0.01
+
+  def nextLoc(self) -> list[int]: #Finds the next location to go to in the path
+    #Find the current location in the path
+    loc = [int(self.loc[i]) for i in range(2)]
+    pos = -1
+    for i in range(len(self.path)):
+      if loc == self.path[i]:
+        pos = i
+    if pos == -1:
+      pos = 0
+      print('Confusion')
+
+    #Find next location (Iterate in a straight line)
+    if pos == len(self.path) - 1:
+      return self.path[pos]
+    direction = [self.path[pos + 1][i] - self.path[pos][i] for i in range(2)]
+    endPos = pos
+    for i in range(pos, len(self.path) - 1):
+      if [self.path[i + 1][axis] - self.path[i][axis] for axis in range(2)] != direction:
+        endPos = i
+        break
+
+    return self.path[endPos]
+
+  def walk(self, room) -> None: #Chooses how to walk
+    self.walkTo(self.nextLoc(), room)
 
   def enter(self) -> None:
     self.state = 'Passive'
@@ -211,7 +223,29 @@ class Enemy:
 
     self.path = self.aStar(room)
 
+    self.walk(room)
+
   def draw(self, HEIGHT, layer, shift) -> None:
     self.aStarVisualise(HEIGHT, layer, shift)
     self.aStarNumerical(HEIGHT, layer, shift)
-    pass
+
+    if layer != 2:
+      return
+    
+    #      Initial shift|Location shift|Shift for room slide|Shift to fix pos
+    # scale = HEIGHT/9/16 #Width of a pixel
+    # locX = HEIGHT*7/9 + self.location[0]*HEIGHT/9/16 - shift[0] + (scale/2 - 0.5)*16 - HEIGHT/18
+    # locY = HEIGHT     - self.location[1]*HEIGHT/9/16 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/18
+    # img = 0
+    # w = 16
+    # h = 16
+    
+    # match self.face:
+    #   case 'North':
+    #     px.blt(locX, locY, img, 16, 48, w, h, px.COLOR_WHITE, scale=scale) #Player sprite
+    #   case 'South':
+    #     px.blt(locX, locY, img, 32, 48, w, h, px.COLOR_WHITE, scale=scale)
+    #   case 'East':
+    #     px.blt(locX, locY, img, 0, 48, w, h, px.COLOR_WHITE, scale=scale)
+    #   case _: #West
+    #     px.blt(locX, locY, img, 0, 48, -w, h, px.COLOR_WHITE, scale=scale)

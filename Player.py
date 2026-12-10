@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Player Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 06/12/2026
+# Last updated - 10/12/2026
 
 # Imports
 import pyxel as px
@@ -268,8 +268,6 @@ class Player:
     if layer != 2:
       return
     #      Initial shift|Location shift|Shift for room slide|Shift to fix pos
-    # locX = HEIGHT*7/9 + self.location[0]*HEIGHT/9/16 - HEIGHT/9/8 + 2 - shift[0]
-    # locY = HEIGHT     - self.location[1]*HEIGHT/9/16 - HEIGHT/9/8 + 2 + shift[1]
     scale = HEIGHT/9/16 #Width of a pixel
     locX = HEIGHT*7/9 + self.location[0]*HEIGHT/9/16 - shift[0] + (scale/2 - 0.5)*16 - HEIGHT/18
     locY = HEIGHT     - self.location[1]*HEIGHT/9/16 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/18

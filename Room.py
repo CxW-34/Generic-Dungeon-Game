@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Room Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 06/12/2026
+# Last updated - 10/12/2026
 
 # Imports
 import random as rng
@@ -262,7 +262,7 @@ class Room: #Room class
     return traps
 
   def addEnemies(self) -> list[Enemy]: #Adds the enemies to the game
-    return [Enemy([4, 4], [4, 4])]
+    return [Enemy([4, 4], [4, 4], self.tileVars[4][4])]
     # return []
 
 
