@@ -79,7 +79,7 @@ class Enemy:
 
     if self.playerLoc == [-1, -1]:
       return []
-    if room[self.playerLoc[0]][self.playerLoc[1]] == 'Hole':
+    if room[self.playerLoc[0]][self.playerLoc[1]] in solidTiles:
       return self.path
     
     tile = [int(self.loc[i]) for i in range(2)] # Current tile
@@ -147,6 +147,7 @@ class Enemy:
             path.append(currTile[:2])
             currTile = tile[2:4]
             break
+      path.append(added[0][:2])
       
       self.added = added
       # self.toAdd = toAdd #Only needed if displaying extra A* information
@@ -191,6 +192,10 @@ class Enemy:
     for i in range(len(self.path)):
       if loc == self.path[i]:
         pos = i
+
+    if self.path == []: #Fixes the code when no path
+      return self.loc
+
 
     #Find next location (Iterate in a straight line)
     if pos >= len(self.path) - 1:
