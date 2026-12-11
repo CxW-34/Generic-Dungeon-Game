@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Enemy Class
 # Created - 03/12/2026
 # Owner - Xia34_
-# Last updated - 10/12/2026
+# Last updated - 11/12/2026
 
 # Imports
 import pyxel as px
@@ -61,11 +61,11 @@ class Enemy:
         # px.rect(locX, locY, 16, 16, px.COLOR_WHITE)
         px.text(locX, locY, '\n'.join([str(tile[4])[:3], str(tile[6])[:3]]), px.COLOR_BLACK)
 
-      for tile in self.toAdd:
-        locX = HEIGHT*7/9 + tile[0]*HEIGHT/9 - shift[0] + (scale/2 - 0.5)*16
-        locY = HEIGHT     - tile[1]*HEIGHT/9 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/9
-        # px.rect(locX, locY, 16, 16, px.COLOR_WHITE)
-        px.text(locX, locY, '\n'.join([str(tile[4])[:3], str(tile[6])[:3]]), px.COLOR_RED)
+      # for tile in self.toAdd:
+      #   locX = HEIGHT*7/9 + tile[0]*HEIGHT/9 - shift[0] + (scale/2 - 0.5)*16
+      #   locY = HEIGHT     - tile[1]*HEIGHT/9 + shift[1] + (scale/2 - 0.5)*16 - HEIGHT/9
+      #   # px.rect(locX, locY, 16, 16, px.COLOR_WHITE)
+      #   px.text(locX, locY, '\n'.join([str(tile[4])[:3], str(tile[6])[:3]]), px.COLOR_RED)
     except:
       pass
 
@@ -73,7 +73,7 @@ class Enemy:
   def aStar(self, room) -> list[list[int]]: #Finds a route between the enemy and the player
     solidTiles = [
       'Wall Top', 'Wall Bottom', 'Wall Left', 'Wall Right', 'Corner Inner', 'Corner Outer',
-      'Pillar', 'Boss Door', 'Self Locking Door', 'Hole'
+      'Pillar', 'Boss Door', 'Self Locking Door', 'Hole', 'Arch'
       ]
     directions = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]]
 
@@ -92,7 +92,7 @@ class Enemy:
     #Initial tiles
     for d in directions:
       nLoc = [tile[0] + d[0], tile[1] + d[1]] # New location
-      if not room[nLoc[0]][nLoc[1]] in solidTiles: # Checks the tile
+      if nLoc[0] in range(9) and nLoc[1] in range(9) and not room[nLoc[0]][nLoc[1]] in solidTiles: # Checks the tile
         if length(d) == 1 or not (room[nLoc[0]][tile[1]] in solidTiles or room[tile[0]][nLoc[1]] in solidTiles): # Checks the other two tiles
           new = [nLoc[0], nLoc[1], tile[0], tile[1], length(d), length(nLoc, target)*0.99, length(nLoc, target)*0.99 + length(d)]
           toAdd.append(new)
@@ -187,16 +187,13 @@ class Enemy:
   def nextLoc(self) -> list[int]: #Finds the next location to go to in the path
     #Find the current location in the path
     loc = [int(self.loc[i]) for i in range(2)]
-    pos = -1
+    pos = 0
     for i in range(len(self.path)):
       if loc == self.path[i]:
         pos = i
-    if pos == -1:
-      pos = 0
-      print('Confusion')
 
     #Find next location (Iterate in a straight line)
-    if pos == len(self.path) - 1:
+    if pos >= len(self.path) - 1:
       return self.path[pos]
     direction = [self.path[pos + 1][i] - self.path[pos][i] for i in range(2)]
     endPos = pos
