@@ -19,6 +19,7 @@ class Enemy:
     self.health = 3
     self.damageCooldown = 0
     self.radius = 0.5
+    self.friction = [0.01, 0.05]
 
     self.state = 'Passive' # Passive, Alert, Spotted
     self.playerLoc = [-1, -1] # Last seen player location
@@ -140,6 +141,22 @@ class Enemy:
     if self.tileOn(tiles)[0] == 'Hole':
       self.takeDamage(8, ignoreCooldown=True)
 
+  def stoppingDistance(self, tiles, tileVars, d) -> bool: #Finds the projected distance it will take the enemy to stop
+    stopped = False
+    projV = self.velocity
+    moved = [0, 0]
+    while not stopped:
+      if self.tileOn(tiles, tileVars)[1] == 'Cold':
+        Fr = self.friction[0]
+      else:
+        Fr = self.friction[1]
+      projV = [(projV[i] - 4*d*Fr)*(1-Fr) for i in range(2)]
+      moved = [moved[i] + projV[i] for i in range(2)]
+
+    if length(moved) > length(self.loc, self.nextLoc()):
+      return True
+    return False
+
 
   def aStar(self, room) -> list[list[int]]: #Finds a route between the enemy and the player
     solidTiles = [
@@ -193,7 +210,7 @@ class Enemy:
         for loc in added:
           if nLoc == loc[:2]:
             inAdded = True
-        
+          
         if not inAdded: # Checks if the tile has been added already
           if nLoc[0] in range(9) and nLoc[1] in range(9) and not room[nLoc[0]][nLoc[1]] in solidTiles: # Checks the tile
             if length(d) == 1 or not (room[nLoc[0]][added[-1][1]] in solidTiles or room[added[-1][0]][nLoc[1]] in solidTiles): # Checks the other two tiles
