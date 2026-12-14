@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Room Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 10/12/2026
+# Last updated - 14/12/2026
 
 # Imports
 import random as rng
@@ -176,7 +176,7 @@ class Room: #Room class
   def populateRoom(self) -> None: #Populates the room with enemies and stuff. Needs to be run after perlin noise
     self.traps = self.addTraps()
     self.enemies = self.addEnemies()
-    self.currEnemies = self.enemies
+    self.currEnemies = self.enemies[:]
 
   def addChest(self, contents) -> None: #Adds a chest to a random location in the room
     rng.seed = hash(self.hash + 'chest' + 'x')
@@ -261,13 +261,15 @@ class Room: #Room class
         traps.append(trap)
     return traps
 
-  def addEnemies(self) -> list[Enemy]: #Adds the enemies to the game
-    return [Enemy([4.5, 4.5], [4.5, 4.5], self.tileVars[4][4])]
+  def addEnemies(self) -> tuple[Enemy]: #Adds the enemies to the game
+    if self.roomType == 'Node':
+      return ()
+    return (Enemy([4.5, 4.5], [4.5, 4.5], self.tileVars[4][4]),)
 
 
   def enter(self) -> None: #On entering the room
     self.roomFound = True
-    self.currEnemies = self.enemies
+    self.currEnemies = list(self.enemies)
     for enemy in self.currEnemies:
       enemy.enter()
 
@@ -395,7 +397,6 @@ class Room: #Room class
     if self.location == [0, 2]:
       pass
 
-
     if self.currEnemies == []:
       if self.chest[0] != 'None' and not self.tiles[self.chest[1]][self.chest[2]] in ['Chest', 'Open Chest']:
         self.tiles[self.chest[1]][self.chest[2]] = 'Chest'
@@ -410,7 +411,9 @@ class Room: #Room class
     
     if currRoom:
       for enemy in self.currEnemies:
-        enemy.update(player, self.tiles)
+        enemy.update(player, self.tiles, self.tileVars)
+        if enemy.health == 0:
+          self.currEnemies.remove(enemy)
 
   def draw(self, HEIGHT, shift, layer) -> None:
     for x in range(9):

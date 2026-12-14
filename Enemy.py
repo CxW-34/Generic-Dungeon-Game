@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Enemy Class
 # Created - 03/12/2026
 # Owner - Xia34_
-# Last updated - 11/12/2026
+# Last updated - 14/12/2026
 
 # Imports
 import pyxel as px
@@ -18,6 +18,7 @@ class Enemy:
 
     self.health = 3
     self.damageCooldown = 0
+    self.radius = 0.5
 
     self.state = 'Passive' # Passive, Alert, Spotted
     self.playerLoc = [-1, -1] # Last seen player location
@@ -70,6 +71,76 @@ class Enemy:
       pass
 
   #Actions/decisions
+  def nearestTiles(self, pos) -> list[list[int]]: #Finds the nearest tiles
+    tile = [int(pos[0]), int(pos[1])]
+
+    return [
+      [tile[0] + 1, tile[1] + 1],
+      [tile[0] + 1, tile[1] - 1],
+      [tile[0] + 1, tile[1]],
+      [tile[0] - 1, tile[1] + 1],
+      [tile[0] - 1, tile[1] - 1],
+      [tile[0] - 1, tile[1]],
+      [tile[0], tile[1] + 1],
+      [tile[0], tile[1] - 1],
+      tile
+    ]
+
+  def tileOn(self, tiles, tileVars=None) -> list[str]: #Checks what tile type the player is on.
+    try:
+      loc = [int(self.loc[0]), int(self.loc[1])]
+      if tileVars != None:
+        return [tiles[loc[0]][loc[1]], tileVars[loc[0]][loc[1]]]
+      return [tiles[loc[0]][loc[1]], 'Warm']
+    except:
+      return ['Tile', 'Warm']
+
+  def doCollision(self, tiles) -> None: #Moves player to avoid sitting inside
+    solidTiles = [
+      'Wall Top', 'Wall Bottom', 'Wall Left', 'Wall Right', 'Corner Inner', 'Corner Outer',
+      'Pillar', 'Boss Door', 'Self Locking Door', 'Arch'
+      ]
+    pos = [self.loc[0], self.loc[1]]
+
+    nearest = self.nearestTiles(pos)
+
+    for tile in nearest:
+      if tile[0] in range(9) and tile[1] in range(9):
+        if tiles[tile[0]][tile[1]] in solidTiles: #Start box collision here
+          tile = [tile[i] + 0.5 for i in range(2)]
+
+          for axis in range(2):
+            axis2 = 0 if axis else 1
+              
+            if tile[axis] - 0.5 < pos[axis] < tile[axis] + 0.5:
+              if tile[axis2] < pos[axis2] < tile[axis2] + self.radius + 0.5:
+                pos[axis2] = tile[axis2] + self.radius + 0.5
+                self.velocity[axis2] = 0
+              elif tile[axis2] - 0.5 - self.radius < pos[axis2] < tile[axis2]:
+                pos[axis2] = tile[axis2] - self.radius - 0.5
+                self.velocity[axis2] = 0
+
+          #If in range, move player by unit vector * (player rad - |vector|) according to pseudocode
+          corners = [
+            [tile[0] + 0.5, tile[1] + 0.5],
+            [tile[0] + 0.5, tile[1] - 0.5],
+            [tile[0] - 0.5, tile[1] + 0.5],
+            [tile[0] - 0.5, tile[1] - 0.5]
+          ]
+          for corner in corners:
+            if length(pos, corner) < self.radius:
+              vector = [corner[i] - pos[i] for i in range(2)]
+              vector = [vector[i]/length(vector) for i in range(2)]
+              magnitude = self.radius - length(pos, corner)
+
+              pos = [pos[i] - vector[i]*magnitude for i in range(2)]
+
+    self.loc = [pos[0], pos[1]]
+
+    if self.tileOn(tiles)[0] == 'Hole':
+      self.takeDamage(8, ignoreCooldown=True)
+
+
   def aStar(self, room) -> list[list[int]]: #Finds a route between the enemy and the player
     solidTiles = [
       'Wall Top', 'Wall Bottom', 'Wall Left', 'Wall Right', 'Corner Inner', 'Corner Outer',
@@ -183,7 +254,7 @@ class Enemy:
     leng = length(loc, [int(self.loc[j]) for j in range(2)])
     if leng:
       for i in range(2):
-        self.loc[i] += (loc[i] - int(self.loc[i]))/leng*0.0125
+        self.velocity[i] = (loc[i] - int(self.loc[i]))/leng*0.0125
 
   def nextLoc(self) -> list[int]: #Finds the next location to go to in the path
     #Find the current location in the path
@@ -213,22 +284,29 @@ class Enemy:
   def walk(self, room) -> None: #Chooses how to walk
     self.walkTo(self.nextLoc(), room)
 
-  def enter(self) -> None: #Changes how the Enemy acts when the player enteres the room
+  def enter(self) -> None: #Changes how the Enemy acts when the player enters the room
     self.state = 'Passive'
     self.playerLoc = [-1, -1]
+    self.loc = self.startLoc
+    self.health = 3
 
 
-  def update(self, player, room) -> None:
-    if self.lineOfSight(player, room):
+  def update(self, player, tiles, tileVars) -> None:
+    if self.lineOfSight(player, tiles):
       self.playerLoc = [int(player.loc[i]/16) for i in range(2)]
       self.state = 'Alert'
     else:
       if self.state == 'Alert':
         self.state = 'Active'
 
-    self.path = self.aStar(room)
+    self.doCollision(tiles)
 
-    self.walk(room)
+    self.path = self.aStar(tiles)
+
+    self.walk(tiles)
+
+    for axis in range(2):
+      self.loc[axis] += self.velocity[axis]
 
   def draw(self, HEIGHT, layer, shift) -> None:
     self.aStarVisualise(HEIGHT, layer, shift)

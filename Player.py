@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Player Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 10/12/2026
+# Last updated - 14/12/2026
 
 # Imports
 import pyxel as px
@@ -26,7 +26,7 @@ class Player:
     self.maxDash = 32
     self.dashDirection = [0.0, 0.0]
 
-    self.friction = [0.01, 0.18]
+    self.friction = [0.01, 0.05]
 
     self.attackFrame = -1
     self.shield = False
@@ -52,14 +52,17 @@ class Player:
     
         self.dashDirection = [0.0, 0.0]
         if px.btn(px.KEY_UP) or px.btn(px.GAMEPAD1_BUTTON_DPAD_UP):
-          self.dashDirection[1] += 0.06
+          self.dashDirection[1] += 1
         if px.btn(px.KEY_DOWN) or px.btn(px.GAMEPAD1_BUTTON_DPAD_DOWN):
-          self.dashDirection[1] -= 0.06
+          self.dashDirection[1] -= 1
         if px.btn(px.KEY_LEFT) or px.btn(px.GAMEPAD1_BUTTON_DPAD_LEFT):
-          self.dashDirection[0] -= 0.06
+          self.dashDirection[0] -= 1
         if px.btn(px.KEY_RIGHT) or px.btn(px.GAMEPAD1_BUTTON_DPAD_RIGHT):
-          self.dashDirection[0] += 0.06
+          self.dashDirection[0] += 1
 
+        for axis in range(2):
+          self.dashDirection[axis] *= 0.18
+        
         if self.dashDirection[0] and self.dashDirection[1]:
           for axis in range(2):
             self.dashDirection[axis] = self.dashDirection[axis]/(2**0.5)
@@ -122,7 +125,7 @@ class Player:
     if self.isDash:
       for axis in range(2):
         if self.tileOn(room)[1] == 'Cold':
-          self.velocity[axis] += self.dashDirection[axis]*friction*12 #Needs the extra boost on ice
+          self.velocity[axis] += self.dashDirection[axis]*friction*4.5 #Needs the extra boost on ice
         else:
           self.velocity[axis] += self.dashDirection[axis]*friction
     else: #If not dashing have usual controls
@@ -179,11 +182,6 @@ class Player:
       tile
     ]
 
-  def dist(self, pos1, pos2=None) -> float: #Returns distance between two points using pythag (or a vectors length)
-    if pos2 != None:
-      return (  (pos1[0] - pos2[0])**2 + (pos1[1] - pos2[1])**2  )**0.5
-    return (pos1[0]**2 + pos1[1]**2)**0.5
-
   def doCollision(self, room) -> None: #Moves player to avoid sitting inside
     solidTiles = [
       'Wall Top', 'Wall Bottom', 'Wall Left', 'Wall Right', 'Corner Inner', 'Corner Outer',
@@ -217,13 +215,12 @@ class Player:
             [tile[0] - 0.5, tile[1] - 0.5]
           ]
           for corner in corners:
-            if self.dist(pos, corner) < self.radius:
+            if length(pos, corner) < self.radius:
               vector = [corner[i] - pos[i] for i in range(2)]
-              vector = [vector[i]/self.dist(vector) for i in range(2)]
-              magnitude = self.radius - self.dist(pos, corner)
+              vector = [vector[i]/length(vector) for i in range(2)]
+              magnitude = self.radius - length(pos, corner)
 
               pos = [pos[i] - vector[i]*magnitude for i in range(2)]
-              # px.rect(720*7/9 + corner[0]*720/9, 720 - corner[1]*720/9, 1, 1, px.COLOR_WHITE) #Not sure how this went unnoticed for 2 phases but I think it gets overdrawn by other stuff during the draw phase
 
     self.loc = [pos[0]*16, pos[1]*16]
 
