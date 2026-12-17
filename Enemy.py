@@ -141,22 +141,6 @@ class Enemy:
     if self.tileOn(tiles)[0] == 'Hole':
       self.takeDamage(8, ignoreCooldown=True)
 
-  def stoppingDistance(self, tiles, tileVars, d) -> bool: #Finds the projected distance it will take the enemy to stop
-    stopped = False
-    projV = self.velocity
-    moved = [0, 0]
-    while not stopped:
-      if self.tileOn(tiles, tileVars)[1] == 'Cold':
-        Fr = self.friction[0]
-      else:
-        Fr = self.friction[1]
-      projV = [(projV[i] - 4*d*Fr)*(1-Fr) for i in range(2)]
-      moved = [moved[i] + projV[i] for i in range(2)]
-
-    if length(moved) > length(self.loc, self.nextLoc()):
-      return True
-    return False
-
 
   def aStar(self, room) -> list[list[int]]: #Finds a route between the enemy and the player
     solidTiles = [
@@ -265,13 +249,25 @@ class Enemy:
 
     return True
 
+  def doFriction(self, room) -> None: #Handles friction
+    if self.tileOn(room)[0] == 'Hole' or self.isDash:
+      return
+    
+    match self.tileOn(room)[1]:
+      case 'Cold':
+        friction = self.friction[0]
+      case _:
+        friction = self.friction[1]
+    for axis in range(2):
+      self.velocity[axis] -= friction*self.velocity[axis]
+
   def walkTo(self, loc, room) -> None: #Walks to a location
     if length(self.loc, loc) == 0:
       return
-    leng = length(loc, [int(self.loc[j]) for j in range(2)])
+    leng = length([loc[i] + 0.5 for i in range(2)], self.loc)
     if leng:
       for i in range(2):
-        self.velocity[i] = (loc[i] - int(self.loc[i]))/leng*0.0125
+        self.velocity[i] += (loc[i] - self.loc[i] + 0.5)/leng*0.00125
 
   def nextLoc(self) -> list[int]: #Finds the next location to go to in the path
     #Find the current location in the path
@@ -295,6 +291,7 @@ class Enemy:
         break
       else:
         endPos = i + 1
+
     
     return self.path[endPos]
 
@@ -324,6 +321,7 @@ class Enemy:
 
     for axis in range(2):
       self.loc[axis] += self.velocity[axis]
+    # self.doFriction(tileVars) #Need to alter to work with tiles and tileVars instead of room
 
   def draw(self, HEIGHT, layer, shift) -> None:
     self.aStarVisualise(HEIGHT, layer, shift)
