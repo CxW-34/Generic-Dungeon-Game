@@ -407,11 +407,11 @@ class Room: #Room class
       self.checkOpenDoor(player, roomAbove, maxKeys)
 
     for trap in self.traps:
-      trap.update(player)
+      trap.update(player, self.enemies)
     
     if currRoom:
       for enemy in self.currEnemies:
-        enemy.update(player, self.tiles, self.tileVars)
+        enemy.update(player, self.tiles, self.tileVars, self.traps)
         if enemy.health == 0:
           self.currEnemies.remove(enemy)
 

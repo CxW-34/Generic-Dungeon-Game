@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Trap Class
 # Created - 30/11/2026
 # Owner - Xia34_
-# Last updated - 10/12/2026
+# Last updated - 18/12/2026
 
 # Imports
 import pyxel as px
@@ -20,7 +20,7 @@ class Trap:
     self.direction = [self.endLoc[i] - self.startLoc[i] for i in range(2)]
     self.currDirection = self.direction
 
-  def updateCycle(self, player) -> None: #Updates the timestamp in the cycle of the trap (Activate, max, wait, deactivate, min)
+  def updateCycle(self, player, enemies) -> None: #Updates the timestamp in the cycle of the trap (Activate, max, wait, deactivate, min)
     if self.linkLoc == None or self.cycle != 0:
       self.cycle += 1
 
@@ -29,6 +29,11 @@ class Trap:
         self.cycle += 1
       elif length(self.linkLoc, [(player.loc[i] - 8)/16 for i in range(2)]) < 0.75:
         self.cycle += 1
+      else:
+        for enemy in enemies:
+          if length(self.linkLoc, [(enemy.loc[i] - 0.5) for i in range(2)]) < 0.75:
+            self.cycle += 1
+            break
       
 
     if self.cycle >= self.maxCycle + 36:
@@ -50,8 +55,8 @@ class Trap:
       self.currDirection = [0, 0]
 
 
-  def update(self, player) -> None:
-    self.updateCycle(player)
+  def update(self, player, enemies) -> None:
+    self.updateCycle(player, enemies)
     self.updateLoc()
     
   def draw(self, HEIGHT, layer, shift) -> None:

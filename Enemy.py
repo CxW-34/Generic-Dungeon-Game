@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Enemy Class
 # Created - 03/12/2026
 # Owner - Xia34_
-# Last updated - 14/12/2026
+# Last updated - 18/12/2026
 
 # Imports
 import pyxel as px
@@ -31,7 +31,7 @@ class Enemy:
       self.health = max(0, self.health - damage)
       self.damageCooldown = 64
     for i in range(2):
-      self.velocity[i] += direction[i]/80
+      self.velocity[i] += direction[i]/240
 
   def endSort(self, lst) -> list[list]: #Sorts the list by the endLoc index
     return sorted(lst, key=lambda x: x[-1], reverse=True)
@@ -249,11 +249,11 @@ class Enemy:
 
     return True
 
-  def doFriction(self, room) -> None: #Handles friction
-    if self.tileOn(room)[0] == 'Hole' or self.isDash:
+  def doFriction(self, tiles, tileVars) -> None: #Handles friction
+    if self.tileOn(tiles)[0] == 'Hole':
       return
     
-    match self.tileOn(room)[1]:
+    match self.tileOn(tiles, tileVars)[1]:
       case 'Cold':
         friction = self.friction[0]
       case _:
@@ -261,13 +261,20 @@ class Enemy:
     for axis in range(2):
       self.velocity[axis] -= friction*self.velocity[axis]
 
-  def walkTo(self, loc, room) -> None: #Walks to a location
+  def walkTo(self, loc, tiles, tileVars) -> None: #Walks to a location
     if length(self.loc, loc) == 0:
       return
     leng = length([loc[i] + 0.5 for i in range(2)], self.loc)
+    
+    match self.tileOn(tiles, tileVars)[1]:
+      case 'Cold':
+        friction = self.friction[0]
+      case _:
+        friction = self.friction[1]
+    
     if leng:
       for i in range(2):
-        self.velocity[i] += (loc[i] - self.loc[i] + 0.5)/leng*0.00125
+        self.velocity[i] += (loc[i] - self.loc[i] + 0.5)/leng*friction*0.0125
 
   def nextLoc(self) -> list[int]: #Finds the next location to go to in the path
     #Find the current location in the path
@@ -295,8 +302,8 @@ class Enemy:
     
     return self.path[endPos]
 
-  def walk(self, room) -> None: #Chooses how to walk
-    self.walkTo(self.nextLoc(), room)
+  def walk(self, tiles, tileVars) -> None: #Chooses how to walk
+    self.walkTo(self.nextLoc(), tiles, tileVars)
 
   def enter(self) -> None: #Changes how the Enemy acts when the player enters the room
     self.state = 'Passive'
@@ -304,8 +311,15 @@ class Enemy:
     self.loc = self.startLoc
     self.health = 3
 
+  #Reactionary
+  def checkTraps(self, traps) -> None: #Checks the traps to do damage to the player
+    for trap in traps:
+      if length([trap.loc[i] + 0.5 for i in range(2)], [self.loc[i]/16 for i in range(2)]) < self.radius*1.5:
+        if trap.currDirection != [0, 0]:
+          self.takeDamage(1, trap.currDirection)
 
-  def update(self, player, tiles, tileVars) -> None:
+
+  def update(self, player, tiles, tileVars, traps) -> None:
     if self.lineOfSight(player, tiles):
       self.playerLoc = [int(player.loc[i]/16) for i in range(2)]
       self.state = 'Alert'
@@ -317,15 +331,17 @@ class Enemy:
 
     self.path = self.aStar(tiles)
 
-    self.walk(tiles)
+    self.walk(tiles, tileVars)
+
+    self.checkTraps(traps)
 
     for axis in range(2):
       self.loc[axis] += self.velocity[axis]
-    # self.doFriction(tileVars) #Need to alter to work with tiles and tileVars instead of room
+    self.doFriction(tiles, tileVars)
 
   def draw(self, HEIGHT, layer, shift) -> None:
-    self.aStarVisualise(HEIGHT, layer, shift)
-    self.aStarNumerical(HEIGHT, layer, shift)
+    # self.aStarVisualise(HEIGHT, layer, shift)
+    # self.aStarNumerical(HEIGHT, layer, shift)
 
     if layer != 2:
       return

@@ -1,7 +1,7 @@
 # Generic Dungeon Game - Game Class
 # Created - 31/10/2026
 # Owner - Xia34_
-# Last updated - 10/12/2026
+# Last updated - 18/12/2026
 
 # Imports
 from datetime import datetime
